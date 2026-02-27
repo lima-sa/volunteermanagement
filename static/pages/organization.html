@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="organization-id" content="" id="organization-id-meta">
+    <title>Панель организации - Платформа волонтерства</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="/static/css/chat.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="/"><i class="fas fa-hands-helping"></i> VolunteerConnect</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">Home</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto" id="nav-auth-section">
+                        <!-- Will be populated by auth.js -->
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1>Organization Dashboard</h1>
+                    <p class="lead">Manage your organization profile and projects</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="badge bg-success p-2">Organization Account</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="container" id="organization-dashboard">
+        <div class="row">
+            <div class="col-lg-12 mb-4">
+                <div class="card">
+                    <div class="card-body">
+                        <ul class="nav nav-tabs" id="organizationTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="profile-tab-button" data-bs-toggle="tab" data-bs-target="#profile-tab" type="button" role="tab" aria-controls="profile-tab" aria-selected="true">
+                                    <i class="fas fa-building"></i> Organization Profile
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="events-tab-button" data-bs-toggle="tab" data-bs-target="#events-tab" type="button" role="tab" aria-controls="events-tab" aria-selected="false">
+                                    <i class="fas fa-calendar-alt"></i> Мероприятия
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="applications-tab-button" data-bs-toggle="tab" data-bs-target="#applications-tab" type="button" role="tab" aria-controls="applications-tab" aria-selected="false">
+                                    <i class="fas fa-user-check"></i> Отклики волонтеров
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="status-tab-button" data-bs-toggle="tab" data-bs-target="#status-tab" type="button" role="tab" aria-controls="status-tab" aria-selected="false">
+                                    <i class="fas fa-tasks"></i> Статус заявок
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="chats-tab-button" data-bs-toggle="tab" data-bs-target="#chats-tab" type="button" role="tab" aria-controls="chats-tab" aria-selected="false">
+                                    <i class="fas fa-comments"></i> Чаты
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="reviews-tab-button" data-bs-toggle="tab" data-bs-target="#reviews-tab" type="button" role="tab" aria-controls="reviews-tab" aria-selected="false">
+                                    <i class="fas fa-star"></i> Отзывы
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="chronology-tab-button" data-bs-toggle="tab" data-bs-target="#chronology-tab" type="button" role="tab" aria-controls="chronology-tab" aria-selected="false">
+                                    <i class="fas fa-history"></i> Хронология
+                                </button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content pt-4" id="organizationTabsContent">
+                            <!-- Chronology Tab -->
+                            <div class="tab-pane fade" id="chronology-tab" role="tabpanel" aria-labelledby="chronology-tab-button">
+                                <h3 class="mb-4">Хронология мероприятий</h3>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle me-2"></i> Здесь вы можете отмечать фактические даты и время проведения мероприятий, а также отмечать присутствие волонтеров и оставлять отзывы о них.
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                                <h5 class="mb-0">Завершенные мероприятия</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="completed-events-list">
+                                                    <div class="text-center py-4">
+                                                        <div class="spinner-border text-primary" role="status">
+                                                            <span class="visually-hidden">Загрузка...</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Форма добавления/редактирования хронологии -->
+                                <div id="chronology-form-container" style="display: none;">
+                                    <div class="card mb-4">
+                                        <div class="card-header bg-light">
+                                            <h5 class="mb-0" id="chronology-form-title">Добавить хронологию мероприятия</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="chronology-form">
+                                                <input type="hidden" id="chronology-event-id">
+                                                <input type="hidden" id="chronology-id">
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-actual-start-date" class="form-label">Фактическая дата начала</label>
+                                                        <input type="date" class="form-control" id="chronology-actual-start-date" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-actual-end-date" class="form-label">Фактическая дата окончания</label>
+                                                        <input type="date" class="form-control" id="chronology-actual-end-date" required>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-actual-start-time" class="form-label">Фактическое время начала</label>
+                                                        <input type="time" class="form-control" id="chronology-actual-start-time" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-actual-end-time" class="form-label">Фактическое время окончания</label>
+                                                        <input type="time" class="form-control" id="chronology-actual-end-time" required>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-actual-volunteers-count" class="form-label">Фактическое количество волонтеров</label>
+                                                        <input type="number" class="form-control" id="chronology-actual-volunteers-count" min="0" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="chronology-status" class="form-label">Статус мероприятия</label>
+                                                        <select class="form-select" id="chronology-status" required>
+                                                            <option value="completed">Завершено</option>
+                                                            <option value="cancelled">Отменено</option>
+                                                            <option value="postponed">Перенесено</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="chronology-notes" class="form-label">Примечания</label>
+                                                    <textarea class="form-control" id="chronology-notes" rows="3"></textarea>
+                                                </div>
+                                                
+                                                <h5 class="mt-4 mb-3">Присутствие волонтеров</h5>
+                                                <div id="chronology-volunteers-list" class="mb-3">
+                                                    <div class="alert alert-warning">
+                                                        <i class="fas fa-exclamation-triangle me-2"></i> Нет заявок от волонтеров на это мероприятие.
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="d-flex justify-content-end mt-4">
+                                                    <button type="button" class="btn btn-secondary me-2" id="chronology-cancel-btn">Отмена</button>
+                                                    <button type="submit" class="btn btn-primary" id="chronology-submit-btn">Сохранить</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Модальное окно для добавления отзыва о волонтере -->
+                                <div class="modal fade" id="review-volunteer-modal" tabindex="-1" aria-labelledby="review-volunteer-modal-label" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title" id="review-volunteer-modal-label">Оставить отзыв о волонтере</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <form id="review-volunteer-form">
+                                                    <input type="hidden" id="review-volunteer-id">
+                                                    <input type="hidden" id="review-event-id">
+                                                    
+                                                    <div class="mb-3">
+                                                        <label class="form-label">Волонтер</label>
+                                                        <div id="review-volunteer-name" class="form-control-plaintext"></div>
+                                                    </div>
+                                                    
+                                                    <div class="mb-3">
+                                                        <label for="review-rating" class="form-label">Оценка</label>
+                                                        <select class="form-select" id="review-rating" required>
+                                                            <option value="" disabled selected>Выберите оценку</option>
+                                                            <option value="5">5 - Отлично</option>
+                                                            <option value="4">4 - Хорошо</option>
+                                                            <option value="3">3 - Удовлетворительно</option>
+                                                            <option value="2">2 - Плохо</option>
+                                                            <option value="1">1 - Очень плохо</option>
+                                                        </select>
+                                                    </div>
+                                                    
+                                                    <div class="mb-3">
+                                                        <label for="review-comment" class="form-label">Комментарий</label>
+                                                        <textarea class="form-control" id="review-comment" rows="3" required></textarea>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                <button type="button" class="btn btn-primary" id="chronology-submit-review-btn">Отправить отзыв</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Profile Tab -->
+                            <div class="tab-pane fade show active" id="profile-tab" role="tabpanel" aria-labelledby="profile-tab-button">
+                                <div class="row" id="profile-container">
+                                    <div class="text-center">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <div id="profile-summary" class="mb-4"></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-section">
+                                            <h4 class="mb-3">Обновить данные организации</h4>
+                                            <form id="profile-form">
+                                                <div class="mb-3">
+                                                    <label for="name" class="form-label">Название организации</label>
+                                                    <input type="text" class="form-control" id="name" placeholder="Название организации" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="email" class="form-label">Email</label>
+                                                    <input type="email" class="form-control" id="email" placeholder="Контактный email">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="phone" class="form-label">Телефон</label>
+                                                    <input type="tel" class="form-control" id="phone" placeholder="Контактный телефон">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="website" class="form-label">Веб-сайт</label>
+                                                    <input type="url" class="form-control" id="website" placeholder="Веб-сайт организации">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="location" class="form-label">Местоположение</label>
+                                                    <input type="text" class="form-control location-input" id="location" placeholder="Местоположение организации">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="description" class="form-label">Описание</label>
+                                                    <textarea class="form-control" id="description" rows="4" placeholder="Опишите вашу организацию"></textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary">Обновить профиль</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Applications Tab -->
+                            <div class="tab-pane fade" id="applications-tab" role="tabpanel" aria-labelledby="applications-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Отклики волонтеров</h4>
+                                    <button id="refresh-applications" class="btn btn-outline-primary">
+                                        <i class="fas fa-sync-alt"></i> Обновить
+                                    </button>
+                                </div>
+
+                                <div class="applications-filters mb-3">
+                                    <div class="btn-group" role="group" aria-label="Applications filters">
+                                        <button type="button" class="btn btn-outline-secondary active" data-filter="all">Все</button>
+                                        <button type="button" class="btn btn-outline-secondary" data-filter="pending">Ожидающие</button>
+                                        <button type="button" class="btn btn-outline-secondary" data-filter="approved">Одобренные</button>
+                                        <button type="button" class="btn btn-outline-secondary" data-filter="rejected">Отклоненные</button>
+                                    </div>
+                                </div>
+
+                                <div id="applications-container">
+                                    <div class="text-center">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Status Tab -->
+                            <div class="tab-pane fade" id="status-tab" role="tabpanel" aria-labelledby="status-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Статус заявок</h4>
+                                    <button id="refresh-status" class="btn btn-outline-primary">
+                                        <i class="fas fa-sync-alt"></i> Обновить
+                                    </button>
+                                </div>
+
+                                <div id="status-container">
+                                    <div class="text-center">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reviews Tab -->
+                            <div class="tab-pane fade" id="reviews-tab" role="tabpanel" aria-labelledby="reviews-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Отзывы от волонтеров</h4>
+                                    <div>
+                                        <button id="refresh-reviews" class="btn btn-outline-primary">
+                                            <i class="fas fa-sync-alt"></i> Обновить
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h5 class="mb-0">Фильтр по мероприятиям</h5>
+                                            </div>
+                                            <div class="card-body">
+                                                <select id="eventFilter" class="form-select">
+                                                    <option value="">Загрузка мероприятий...</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="reviewsContent">
+                                    <div class="text-center">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Загрузка...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Chats Tab -->
+                            <div class="tab-pane fade" id="chats-tab" role="tabpanel" aria-labelledby="chats-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Чаты мероприятий</h4>
+                                    <div>
+                                        <button id="refresh-chats" class="btn btn-outline-primary me-2">
+                                            <i class="fas fa-sync-alt"></i> Обновить
+                                        </button>
+                                        <button id="new-chat-btn" class="btn btn-primary">
+                                            <i class="fas fa-plus"></i> Создать чат
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="create-chat-form-section" class="mb-4" style="display: none;">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 class="mb-0">Создать новый чат</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="create-chat-form">
+                                                <div class="mb-3">
+                                                    <label for="chat-name" class="form-label">Название чата</label>
+                                                    <input type="text" class="form-control" id="chat-name" placeholder="Введите название чата" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="chat-event" class="form-label">Мероприятие</label>
+                                                    <select class="form-select" id="chat-event" required>
+                                                        <option value="" selected disabled>Выберите мероприятие</option>
+                                                        <!-- Список мероприятий будет загружен JavaScript -->
+                                                    </select>
+                                                </div>
+                                                <div class="d-flex justify-content-end">
+                                                    <button type="button" class="btn btn-secondary me-2" id="cancel-create-chat">Отмена</button>
+                                                    <button type="submit" class="btn btn-primary">Создать чат</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-4">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h5 class="mb-0">Доступные чаты</h5>
+                                            </div>
+                                            <div class="card-body p-0">
+                                                <div id="chat-rooms-list" class="list-group list-group-flush">
+                                                    <div class="text-center py-4">
+                                                        <div class="spinner-border text-primary" role="status">
+                                                            <span class="visually-hidden">Загрузка...</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-8 mb-4">
+                                        <div class="card h-100">
+                                            <div class="card-header bg-light" id="chat-header">
+                                                <p class="text-center my-3">Выберите чат слева, чтобы начать общение</p>
+                                            </div>
+                                            <div class="chat-container" style="display: none;">
+                                                <div class="chat-content">
+                                                    <div class="chat-main">
+                                                        <div class="chat-messages" id="chat-messages">
+                                                            <!-- Сообщения чата будут здесь -->
+                                                        </div>
+                                                        <div class="chat-footer">
+                                                            <form id="chat-message-form" class="chat-message-form">
+                                                                <textarea id="chat-message-input" class="chat-message-input" placeholder="Введите сообщение..." rows="1"></textarea>
+                                                                <button type="submit" class="chat-send-button">
+                                                                    <i class="fas fa-paper-plane"></i>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                    <div class="chat-sidebar">
+                                                        <h6 class="chat-participants-title">Участники чата</h6>
+                                                        <div id="chat-participants">
+                                                            <!-- Список участников чата будет здесь -->
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Events Tab -->
+                            <div class="tab-pane fade" id="events-tab" role="tabpanel" aria-labelledby="events-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Мероприятия</h4>
+                                    <div>
+                                        <button id="refresh-events" class="btn btn-outline-primary me-2">
+                                            <i class="fas fa-sync-alt"></i> Обновить
+                                        </button>
+                                        <button id="new-event-btn" class="btn btn-primary">
+                                            <i class="fas fa-plus"></i> Новое мероприятие
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="event-form-section" class="mb-4" style="display: none;">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5 id="event-form-title" class="mb-0">Создать новую заявку на мероприятие</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form id="event-form">
+                                                <input type="hidden" id="event-id">
+                                                <div class="mb-3">
+                                                    <label for="event-title" class="form-label">Название</label>
+                                                    <input type="text" class="form-control" id="event-title" placeholder="Название мероприятия" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="event-description" class="form-label">Описание</label>
+                                                    <textarea class="form-control" id="event-description" rows="3" placeholder="Опишите мероприятие" required></textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="event-location" class="form-label">Место проведения</label>
+                                                    <input type="text" class="form-control location-input" id="event-location" placeholder="Укажите место проведения" required>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="event-start-date" class="form-label">Дата начала</label>
+                                                        <input type="date" class="form-control" id="event-start-date" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="event-end-date" class="form-label">Дата окончания</label>
+                                                        <input type="date" class="form-control" id="event-end-date" required>
+                                                    </div>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="event-start-time" class="form-label">Время начала (24-часовой формат)</label>
+                                                        <input type="time" class="form-control" id="event-start-time" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="event-end-time" class="form-label">Время окончания (24-часовой формат)</label>
+                                                        <input type="time" class="form-control" id="event-end-time" required>
+                                                    </div>
+                                                </div>
+                                                <div class="row mb-3">
+                                                    <div class="col-md-6">
+                                                        <label for="event-required-people" class="form-label">Количество требуемых волонтеров</label>
+                                                        <input type="number" class="form-control" id="event-required-people" min="1" value="1" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="event-gender-preference" class="form-label">Предпочтения по полу</label>
+                                                        <select class="form-select" id="event-gender-preference">
+                                                            <option value="">Нет предпочтений</option>
+                                                            <option value="мужской">Мужчины</option>
+                                                            <option value="женский">Женщины</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="event-required-skills" class="form-label">Требуемые навыки</label>
+                                                    <input type="text" class="form-control" id="event-required-skills" placeholder="Укажите навыки через запятую, например: фотография, коммуникабельность">
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label for="event-requirements" class="form-label">Дополнительные требования</label>
+                                                    <textarea class="form-control" id="event-requirements" rows="3" placeholder="Укажите дополнительные требования к волонтерам"></textarea>
+                                                </div>
+                                                <div class="d-flex justify-content-end">
+                                                    <button type="submit" class="btn btn-primary" id="event-submit-btn">Создать мероприятие</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="events-list">
+                                    <div class="text-center">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Loading...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Reviews Tab -->
+                            <div class="tab-pane fade" id="reviews-tab" role="tabpanel" aria-labelledby="reviews-tab-button">
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <h4>Отзывы волонтеров</h4>
+                                    <button id="refresh-organization-reviews" class="btn btn-outline-primary">
+                                        <i class="fas fa-sync-alt"></i> Обновить
+                                    </button>
+                                </div>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <div class="alert alert-info">
+                                            <p>Здесь отображаются отзывы о вашей организации и мероприятиях от волонтеров, которые участвовали в ваших проектах.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div id="organization-reviews-container" class="reviews-container">
+                                    <div class="text-center py-5">
+                                        <div class="spinner-border text-primary" role="status">
+                                            <span class="visually-hidden">Загрузка отзывов...</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Chronology Form Container -->
+    <div id="chronology-form-container" class="container mb-4" style="display:none;">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 id="chronology-form-title">Хронология мероприятия</h5>
+            </div>
+            <div class="card-body">
+                <form id="chronology-form">
+                    <input type="hidden" id="chronology-id">
+                    <input type="hidden" id="chronology-event-id">
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="chronology-actual-start-date" class="form-label">Фактическая дата начала</label>
+                            <input type="date" class="form-control" id="chronology-actual-start-date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="chronology-actual-start-time" class="form-label">Фактическое время начала</label>
+                            <input type="time" class="form-control" id="chronology-actual-start-time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="chronology-actual-end-date" class="form-label">Фактическая дата окончания</label>
+                            <input type="date" class="form-control" id="chronology-actual-end-date" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="chronology-actual-end-time" class="form-label">Фактическое время окончания</label>
+                            <input type="time" class="form-control" id="chronology-actual-end-time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="chronology-actual-volunteers-count" class="form-label">Фактическое количество волонтеров</label>
+                            <input type="number" min="0" class="form-control" id="chronology-actual-volunteers-count" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="chronology-status" class="form-label">Статус мероприятия</label>
+                            <select class="form-select" id="chronology-status" required>
+                                <option value="completed">Завершено успешно</option>
+                                <option value="partial">Завершено частично</option>
+                                <option value="canceled">Отменено</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="chronology-notes" class="form-label">Заметки</label>
+                        <textarea class="form-control" id="chronology-notes" rows="3" placeholder="Дополнительные сведения о проведении мероприятия"></textarea>
+                    </div>
+                    
+                    <h5 class="mb-3">Регистрация участников</h5>
+                    <div id="chronology-participants-container" class="mb-3">
+                        <div class="alert alert-info">Загрузка участников...</div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <button type="button" id="chronology-cancel-btn" class="btn btn-secondary me-2">Отмена</button>
+                        <button type="submit" class="btn btn-primary">Сохранить хронологию</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Review Modal -->
+    <div class="modal fade" id="review-modal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="reviewModalLabel">Отзыв о волонтере</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="review-form">
+                        <input type="hidden" id="review-volunteer-id">
+                        <input type="hidden" id="review-event-id">
+                        <div class="mb-3">
+                            <p>Отзыв о волонтере: <strong id="review-volunteer-name"></strong></p>
+                        </div>
+                        <div class="mb-3">
+                            <label for="review-rating" class="form-label">Рейтинг</label>
+                            <select class="form-select" id="review-rating" required>
+                                <option value="">-- Выберите рейтинг --</option>
+                                <option value="5">5 - Отлично</option>
+                                <option value="4">4 - Очень хорошо</option>
+                                <option value="3">3 - Хорошо</option>
+                                <option value="2">2 - Удовлетворительно</option>
+                                <option value="1">1 - Плохо</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="review-comment" class="form-label">Комментарий</label>
+                            <textarea class="form-control" id="review-comment" rows="4" placeholder="Поделитесь вашим опытом работы с этим волонтером"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" id="submit-review-btn" class="btn btn-primary">Отправить отзыв</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Participants Modal -->
+    <div class="modal fade" id="participants-modal" tabindex="-1" aria-labelledby="participantsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="participants-modal-title">Участники мероприятия</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="participants-modal-body">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="fas fa-hands-helping"></i> VolunteerConnect</h5>
+                    <p>Connecting volunteers with meaningful opportunities to create positive change.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Quick Links</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="/" class="text-white">Home</a></li>
+                        <li><a href="#" class="text-white">Browse Opportunities</a></li>
+                        <li><a href="#" class="text-white">Organizations</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Contact Us</h5>
+                    <p><i class="fas fa-envelope"></i> info@volunteerconnect.org</p>
+                    <p><i class="fas fa-phone"></i> +1 (123) 456-7890</p>
+                </div>
+            </div>
+            <hr>
+            <div class="text-center">
+                <p>&copy; 2023 VolunteerConnect. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/date_utils.js"></script>
+    <script src="/static/js/common.js?v=1"></script>
+    <script src="/static/js/auth.js?v=1"></script>
+    <script src="/static/js/location-autocomplete.js?v=1"></script>
+    <script src="/static/js/debug.js?v=1"></script>
+    <script src="/static/js/chat.js?v=4"></script>
+    <!-- Сначала загружаем модуль хронологии (перед organization.js) -->
+    <script src="/static/js/chronology.js?v=13"></script>
+    <script src="/static/js/organization-reviews.js?v=1"></script>
+    <script src="/static/js/organization.js?v=3"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Инициализация отзывов при переключении на вкладку отзывов
+            document.getElementById('reviews-tab-button').addEventListener('click', function() {
+                // Проверяем, была ли уже инициализирована вкладка отзывов
+                if (!window.reviewsTabInitialized) {
+                    // Получаем ID организации
+                    const organizationId = document.querySelector('meta[name="organization-id"]')?.content;
+                    
+                    if (organizationId) {
+                        // Инициализируем отзывы об организации
+                        initOrganizationReviews('organization-reviews-container', organizationId);
+                        window.reviewsTabInitialized = true;
+                    }
+                }
+            });
+            
+            // Инициализируем обновление отзывов
+            const refreshReviewsBtn = document.getElementById('refresh-organization-reviews');
+            if (refreshReviewsBtn) {
+                refreshReviewsBtn.addEventListener('click', function() {
+                    const organizationId = document.querySelector('meta[name="organization-id"]')?.content;
+                    if (organizationId) {
+                        const container = document.getElementById('organization-reviews-container');
+                        loadOrganizationReviews(organizationId, container);
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- Принудительно обновляем стили -->
+    <link rel="stylesheet" href="/static/css/chat.css?v=2">
+</body>
+</html>

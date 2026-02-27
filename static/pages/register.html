@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Платформа волонтерства</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="/"><i class="fas fa-hands-helping"></i> ВолонтерКоннект</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/">Главная</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="browse-opportunities">Поиск возможностей</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="organizations-list">Организации</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login">Вход</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/register">Регистрация</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container py-5">
+        <div class="auth-form-container">
+            <h2 class="form-title"><i class="fas fa-user-plus"></i> Создать аккаунт</h2>
+
+            <div id="register-alerts"></div>
+
+            <ul class="nav nav-tabs mb-4" id="registerTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="volunteer-tab" data-bs-toggle="tab" data-bs-target="#volunteer-form" type="button" role="tab" aria-controls="volunteer-form" aria-selected="true">
+                        <i class="fas fa-user"></i> Волонтер
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="organization-tab" data-bs-toggle="tab" data-bs-target="#organization-form" type="button" role="tab" aria-controls="organization-form" aria-selected="false">
+                        <i class="fas fa-building"></i> Организация
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="registerTabContent">
+                <!-- Volunteer Registration Form -->
+                <div class="tab-pane fade show active" id="volunteer-form" role="tabpanel" aria-labelledby="volunteer-tab">
+                    <form id="volunteer-register-form">
+                        <div class="mb-3">
+                            <label for="v-username" class="form-label">Имя пользователя</label>
+                            <input type="text" class="form-control" id="v-username" placeholder="Выберите имя пользователя" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="v-password" class="form-label">Пароль</label>
+                            <input type="password" class="form-control" id="v-password" placeholder="Выберите пароль" required minlength="8">
+                            <div class="form-text">Пароль должен быть не менее 8 символов</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="v-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="v-email" placeholder="Введите ваш email" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col">
+                                <label for="v-firstName" class="form-label">Имя</label>
+                                <input type="text" class="form-control" id="v-firstName" placeholder="Ваше имя" required>
+                            </div>
+                            <div class="col">
+                                <label for="v-lastName" class="form-label">Фамилия</label>
+                                <input type="text" class="form-control" id="v-lastName" placeholder="Ваша фамилия" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="v-phone" class="form-label">Телефон</label>
+                            <input type="tel" class="form-control" id="v-phone" placeholder="Номер телефона">
+                        </div>
+                        <div class="mb-3">
+                            <label for="v-location" class="form-label">Местоположение</label>
+                            <input type="text" class="form-control location-input" id="v-location" placeholder="Укажите страну или город">
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Зарегистрироваться как волонтер</button>
+                    </form>
+                </div>
+
+                <!-- Organization Registration Form -->
+                <div class="tab-pane fade" id="organization-form" role="tabpanel" aria-labelledby="organization-tab">
+                    <form id="organization-register-form">
+                        <div class="mb-3">
+                            <label for="o-username" class="form-label">Имя пользователя</label>
+                            <input type="text" class="form-control" id="o-username" placeholder="Выберите имя пользователя" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-password" class="form-label">Пароль</label>
+                            <input type="password" class="form-control" id="o-password" placeholder="Выберите пароль" required minlength="8">
+                            <div class="form-text">Пароль должен быть не менее 8 символов</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-name" class="form-label">Название организации</label>
+                            <input type="text" class="form-control" id="o-name" placeholder="Название организации" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="o-email" placeholder="Email организации" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-phone" class="form-label">Телефон</label>
+                            <input type="tel" class="form-control" id="o-phone" placeholder="Телефон организации">
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-website" class="form-label">Веб-сайт</label>
+                            <input type="url" class="form-control" id="o-website" placeholder="Сайт организации (если есть)">
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-location" class="form-label">Местоположение</label>
+                            <input type="text" class="form-control location-input" id="o-location" placeholder="Укажите страну или город">
+                        </div>
+                        <div class="mb-3">
+                            <label for="o-description" class="form-label">Описание</label>
+                            <textarea class="form-control" id="o-description" rows="3" placeholder="Опишите вашу организацию"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Зарегистрировать организацию</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="auth-options mt-4">
+                <p>Уже есть аккаунт? <a href="/login">Войти</a></p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-dark text-white py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="fas fa-hands-helping"></i> ВолонтерКоннект</h5>
+                    <p>Связываем волонтеров с значимыми возможностями для создания позитивных изменений.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Быстрые ссылки</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="/" class="text-white">Главная</a></li>
+                        <li><a href="#" class="text-white">Поиск возможностей</a></li>
+                        <li><a href="#" class="text-white">Организации</a></li>
+                        <li><a href="/login" class="text-white">Вход</a></li>
+                        <li><a href="/register" class="text-white">Регистрация</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Свяжитесь с нами</h5>
+                    <p><i class="fas fa-envelope"></i> info@volunteerconnect.org</p>
+                    <p><i class="fas fa-phone"></i> +1 (123) 456-7890</p>
+                </div>
+            </div>
+            <hr>
+            <div class="text-center">
+                <p>&copy; 2023 ВолонтерКоннект. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/common.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script src="/static/js/location-autocomplete.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Check if user is already logged in
+            if (isAuthenticated()) {
+                // Redirect to appropriate dashboard based on role
+                switch (getUserRole()) {
+                    case 'admin':
+                        window.location.href = '/admin';
+                        break;
+                    case 'moderator':
+                        window.location.href = '/moderator';
+                        break;
+                    case 'volunteer':
+                        window.location.href = '/pages/volunteer.html';
+                        break;
+                    case 'organization':
+                        window.location.href = '/pages/organization.html';
+                        break;
+                    default:
+                        window.location.href = '/';
+                }
+                return;
+            }
+
+            const alertsContainer = document.getElementById('register-alerts');
+
+            // Handle volunteer registration form submission
+            const volunteerForm = document.getElementById('volunteer-register-form');
+            volunteerForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const volunteerData = {
+                    username: document.getElementById('v-username').value.trim(),
+                    password: document.getElementById('v-password').value,
+                    email: document.getElementById('v-email').value.trim(),
+                    firstName: document.getElementById('v-firstName').value.trim(),
+                    lastName: document.getElementById('v-lastName').value.trim(),
+                    phone: document.getElementById('v-phone').value.trim(),
+                    location: document.getElementById('v-location').value.trim()
+                };
+
+                // Для Астрахани полный адрес уже содержится в поле location
+
+                // Basic validation
+                if (volunteerData.password.length < 8) {
+                    alertsContainer.innerHTML = '<div class="alert alert-danger">Пароль должен быть не менее 8 символов</div>';
+                    return;
+                }
+
+                try {
+                    alertsContainer.innerHTML = '<div class="alert alert-info">Создание вашего аккаунта...</div>';
+
+                    // Call the register function from auth.js
+                    const result = await registerVolunteer(volunteerData);
+
+                    alertsContainer.innerHTML = '<div class="alert alert-success">Регистрация успешна! Перенаправление на вашу панель управления...</div>';
+
+                    // Redirect to volunteer dashboard
+                    setTimeout(() => {
+                        window.location.href = '/pages/volunteer.html';
+                    }, 1000);
+
+                } catch (error) {
+                    alertsContainer.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+                }
+            });
+
+            // Handle organization registration form submission
+            const organizationForm = document.getElementById('organization-register-form');
+            organizationForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const organizationData = {
+                    username: document.getElementById('o-username').value.trim(),
+                    password: document.getElementById('o-password').value,
+                    name: document.getElementById('o-name').value.trim(),
+                    email: document.getElementById('o-email').value.trim(),
+                    phone: document.getElementById('o-phone').value.trim(),
+                    website: document.getElementById('o-website').value.trim(),
+                    location: document.getElementById('o-location').value.trim(),
+                    description: document.getElementById('o-description').value.trim()
+                };
+
+                // Для Астрахани полный адрес уже содержится в поле location
+
+                // Basic validation
+                if (organizationData.password.length < 8) {
+                    alertsContainer.innerHTML = '<div class="alert alert-danger">Пароль должен быть не менее 8 символов</div>';
+                    return;
+                }
+
+                try {
+                    alertsContainer.innerHTML = '<div class="alert alert-info">Создание аккаунта вашей организации...</div>';
+
+                    // Call the register function from auth.js
+                    const result = await registerOrganization(organizationData);
+
+                    alertsContainer.innerHTML = '<div class="alert alert-success">Регистрация успешна! Перенаправление на вашу панель управления...</div>';
+
+                    // Redirect to organization dashboard
+                    setTimeout(() => {
+                        window.location.href = '/pages/organization.html';
+                    }, 1000);
+
+                } catch (error) {
+                    alertsContainer.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

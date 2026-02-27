@@ -1,0 +1,1175 @@
+/* Main styling for the Volunteering Platform */
+
+/* Global Styles */
+
+/* Reviews Component Styles */
+.reviews-container {
+    margin-top: 20px;
+    margin-bottom: 30px;
+}
+
+.reviews-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.reviews-stats {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.avg-rating {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.rating-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #343a40;
+}
+
+.reviews-count {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.count-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #343a40;
+}
+
+.count-label {
+    color: #6c757d;
+}
+
+.stars {
+    color: #ffc107;
+    font-size: 1.25rem;
+    margin: 5px 0;
+}
+
+.review-item {
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+    border: 1px solid #e0e0e0;
+}
+
+.review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.reviewer-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.reviewer-name, .organization-name {
+    font-weight: bold;
+    color: #343a40;
+}
+
+.review-event {
+    font-size: 0.85rem;
+    color: #6c757d;
+    margin-top: 2px;
+}
+
+.review-date {
+    font-size: 0.85rem;
+    color: #6c757d;
+    margin-bottom: 10px;
+}
+
+.review-content {
+    color: #343a40;
+    line-height: 1.5;
+    margin-bottom: 10px;
+}
+
+.review-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.no-reviews {
+    padding: 20px;
+    text-align: center;
+    color: #6c757d;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    border: 1px dashed #ced4da;
+}
+
+/* Rating Input Styles */
+.rating-input {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.rating-input .stars {
+    cursor: pointer;
+    font-size: 1.5rem;
+}
+
+.rating-input .stars i {
+    margin-right: 5px;
+}
+
+.rating-input .stars i:hover {
+    transform: scale(1.1);
+}
+
+/* Calendar Styles */
+.calendar-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.calendar-header {
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.month-calendar {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background-color: #f5f5f5;
+    font-weight: bold;
+    text-align: center;
+}
+
+.calendar-weekdays div {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    min-height: 600px;
+}
+
+.calendar-day {
+    min-height: 100px;
+    border: 1px solid #eee;
+    padding: 5px;
+    position: relative;
+}
+
+.calendar-day.empty {
+    background-color: #f9f9f9;
+}
+
+.calendar-day.today {
+    background-color: rgba(66, 139, 202, 0.1);
+}
+
+.calendar-day.selected {
+    background-color: rgba(66, 139, 202, 0.2);
+}
+
+.day-header {
+    text-align: right;
+    font-weight: bold;
+    padding: 3px;
+    margin-bottom: 5px;
+}
+
+.day-events {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.calendar-event {
+    padding: 3px 5px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    background-color: var(--primary-color);
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.calendar-event.pending {
+    background-color: var(--warning-color);
+}
+
+.calendar-event.approved {
+    background-color: var(--success-color);
+}
+
+.calendar-event.rejected {
+    background-color: var(--danger-color);
+}
+
+.calendar-event.completed {
+    background-color: var(--dark-gray-color);
+}
+
+.more-events {
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--dark-gray-color);
+    cursor: pointer;
+}
+
+/* Week calendar view */
+.week-calendar {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.week-header {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    background-color: #f5f5f5;
+    text-align: center;
+}
+
+.week-day-header {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    font-weight: bold;
+}
+
+.week-day-header.today {
+    background-color: rgba(66, 139, 202, 0.2);
+}
+
+.week-body {
+    display: grid;
+    grid-template-rows: repeat(15, 60px);
+}
+
+.week-hour {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    border-bottom: 1px solid #eee;
+}
+
+.week-hour-label {
+    padding: 5px;
+    font-size: 0.8rem;
+    text-align: center;
+    border-right: 1px solid #ddd;
+    background-color: #f5f5f5;
+}
+
+.week-hour-cell {
+    border-right: 1px solid #eee;
+    padding: 2px;
+    position: relative;
+    min-height: 60px;
+}
+
+.week-event {
+    padding: 3px 5px;
+    margin: 2px 0;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    background-color: var(--primary-color);
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.week-event.pending {
+    background-color: var(--warning-color);
+}
+
+.week-event.approved {
+    background-color: var(--success-color);
+}
+
+.week-event.rejected {
+    background-color: var(--danger-color);
+}
+
+.week-event.completed {
+    background-color: var(--dark-gray-color);
+}
+
+.event-details-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.event-details-content {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 500px;
+    width: 100%;
+}
+
+.event-details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.event-details-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+/* Global Styles */
+:root {
+    --primary-color: #0277bd;
+    --secondary-color: #4fc3f7;
+    --dark-color: #01579b;
+    --light-color: #e1f5fe;
+    --success-color: #4caf50;
+    --warning-color: #ff9800;
+    --danger-color: #f44336;
+    --gray-color: #f5f5f5;
+    --dark-gray-color: #757575;
+    --white-color: #ffffff;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background-color: #f8f9fa;
+}
+
+a {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--dark-color);
+    text-decoration: underline;
+}
+
+/* Header and Navbar */
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.navbar-dark .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.navbar-dark .navbar-nav .nav-link:hover {
+    color: #fff;
+}
+
+/* Hero Section */
+.hero {
+    padding: 3rem 0;
+    background-color: var(--light-color);
+}
+
+.hero h1 {
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: var(--dark-color);
+}
+
+.hero .lead {
+    font-size: 1.2rem;
+    margin-bottom: 2rem;
+    color: var(--dark-gray-color);
+}
+
+.hero-image {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Card Styling */
+.card {
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1.5rem;
+    border: none;
+}
+
+.card-header {
+    background-color: rgba(0, 0, 0, 0.03);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    font-weight: 600;
+}
+
+.card-title {
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.card-subtitle {
+    color: var(--dark-gray-color);
+}
+
+/* Badge Styling */
+.badge {
+    font-weight: 500;
+    padding: 0.35em 0.65em;
+    border-radius: 0.25rem;
+}
+
+/* Button Styling */
+.btn {
+    border-radius: 0.25rem;
+    font-weight: 500;
+    padding: 0.375rem 1rem;
+    transition: all 0.2s ease-in-out;
+}
+
+.btn-primary {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+    background-color: var(--dark-color);
+    border-color: var(--dark-color);
+}
+
+.btn-outline-primary {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+/* Form Styling */
+.form-label {
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.form-control {
+    border-radius: 0.25rem;
+    border: 1px solid #ced4da;
+    padding: 0.375rem 0.75rem;
+}
+
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(2, 119, 189, 0.25);
+}
+
+/* Alert Styling */
+.alert {
+    border-radius: 0.25rem;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+/* Step Cards in How It Works section */
+.step {
+    background-color: #fff;
+    padding: 2rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    height: 100%;
+}
+
+.step-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: var(--light-color);
+    color: var(--primary-color);
+}
+
+.step h3 {
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--dark-color);
+}
+
+/* Featured Opportunities Section */
+.featured-opportunities {
+    padding: 3rem 0;
+}
+
+.featured-opportunities h2 {
+    margin-bottom: 2rem;
+    font-weight: 700;
+    color: var(--dark-color);
+}
+
+/* How It Works Section */
+.how-it-works {
+    padding: 3rem 0;
+}
+
+.how-it-works h2 {
+    font-weight: 700;
+    color: var(--dark-color);
+}
+
+/* Footer Styling */
+footer {
+    background-color: #343a40;
+    color: #fff;
+    padding: 3rem 0 1.5rem;
+}
+
+footer h5 {
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+}
+
+footer a {
+    color: #fff;
+    text-decoration: none;
+}
+
+footer a:hover {
+    color: var(--secondary-color);
+    text-decoration: underline;
+}
+
+/* Dashboard Styling */
+.dashboard-header {
+    background-color: var(--light-color);
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+}
+
+.dashboard-header h1 {
+    font-weight: 700;
+    color: var(--dark-color);
+}
+
+.dashboard-stats .card {
+    border-left: 4px solid var(--primary-color);
+}
+
+.nav-tabs .nav-link {
+    color: var(--dark-gray-color);
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* Project Cards */
+.project-card .card-header {
+    background-color: rgba(2, 119, 189, 0.1);
+}
+
+/* Application Status Badges */
+.badge.bg-warning {
+    background-color: var(--warning-color) !important;
+}
+
+.badge.bg-success {
+    background-color: var(--success-color) !important;
+}
+
+.badge.bg-danger {
+    background-color: var(--danger-color) !important;
+}
+
+/* Star Rating in Reviews */
+.star-rating {
+    color: #ffc107;
+}
+
+/* Alert Container */
+#alert-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    max-width: 350px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 767.98px) {
+    .hero {
+        text-align: center;
+        padding: 2rem 0;
+    }
+
+    .hero .btn {
+        display: block;
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+
+    .step {
+        margin-bottom: 1.5rem;
+    }
+
+    .dashboard-header {
+        padding: 1.5rem 0;
+    }
+}
+
+/* Form Section Styles */
+.form-section {
+    background-color: #fff;
+    padding: 2rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+}
+
+.form-section h3 {
+    margin-bottom: 1.5rem;
+    color: var(--dark-color);
+    font-weight: 600;
+}
+
+/* Login and Registration Forms */
+.auth-form-container {
+    max-width: 450px;
+    margin: 3rem auto;
+    padding: 2rem;
+    background-color: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.auth-form-container .form-title {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: var(--dark-color);
+    font-weight: 700;
+}
+
+.auth-options {
+    text-align: center;
+    margin-top: 1.5rem;
+}
+
+/* Profile Summary */
+.profile-summary {
+    margin-bottom: 2rem;
+}
+
+/* Custom Styles for Tabs Content */
+.tab-content {
+    padding-top: 1.5rem;
+}
+
+/* Stats Cards in Admin Dashboard */
+.stats-card {
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stats-card .icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    color: var(--primary-color);
+}
+
+.stats-card h3 {
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.stats-card p {
+    color: var(--dark-gray-color);
+}
+
+/* Application List */
+.applications-list {
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+/* Project Form */
+#project-form-section {
+    margin-top: 2rem;
+}
+
+/* Review Modal */
+.rating-container {
+    margin-bottom: 1rem;
+}
+
+.rating-container label {
+    margin-right: 0.5rem;
+}
+
+/* Calendar Styles */
+.calendar-container {
+    background-color: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+/* Month calendar */
+.month-calendar {
+    width: 100%;
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-weight: bold;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-gap: 5px;
+}
+
+/* Week calendar */
+.week-calendar {
+    width: 100%;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.week-header {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    text-align: center;
+    font-weight: bold;
+    border-bottom: 1px solid #e0e0e0;
+    background-color: #f5f5f5;
+}
+
+.week-day-header {
+    padding: 10px;
+    text-align: center;
+    font-weight: bold;
+    border-left: 1px solid #e0e0e0;
+    cursor: pointer;
+}
+
+.week-day-header:hover {
+    background-color: #f5f5f5;
+}
+
+.week-day-header.today {
+    background-color: #e3f2fd;
+    color: var(--primary-color);
+}
+
+.week-body {
+    display: grid;
+    grid-auto-rows: minmax(60px, auto);
+}
+
+.week-hour {
+    display: grid;
+    grid-template-columns: 60px repeat(7, 1fr);
+    border-bottom: 1px solid #e0e0e0;
+    min-height: 60px;
+}
+
+.week-hour-label {
+    padding: 5px;
+    text-align: center;
+    font-size: 12px;
+    border-right: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f9f9f9;
+    font-weight: bold;
+    color: #757575;
+}
+
+.week-hour-cell {
+    border-right: 1px solid #e0e0e0;
+    padding: 2px;
+    overflow: hidden;
+    position: relative;
+}
+
+.calendar-day {
+    min-height: 100px;
+    border: 1px solid #e0e0e0;
+    padding: 5px;
+    cursor: pointer;
+    position: relative;
+}
+
+.calendar-day:hover {
+    background-color: #f5f5f5;
+}
+
+.calendar-day.empty {
+    background-color: #f9f9f9;
+    border: 1px dashed #e0e0e0;
+}
+
+.calendar-day.today {
+    border: 2px solid var(--primary-color);
+}
+
+.calendar-day.selected {
+    background-color: #e3f2fd;
+}
+
+.day-header {
+    font-weight: bold;
+    text-align: right;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #f0f0f0;
+    margin-bottom: 5px;
+}
+
+.day-events {
+    overflow: hidden;
+}
+
+.calendar-event {
+    font-size: 12px;
+    padding: 2px 5px;
+    margin-bottom: 3px;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: #f0f0f0;
+}
+
+.calendar-event.approved {
+    background-color: #c8e6c9;
+    color: #2e7d32;
+}
+
+.calendar-event.pending {
+    background-color: #fff9c4;
+    color: #f57f17;
+}
+
+.calendar-event.rejected {
+    background-color: #ffcdd2;
+    color: #c62828;
+}
+
+.calendar-event.completed {
+    background-color: #bbdefb;
+    color: #1565c0;
+}
+
+.more-events {
+    font-size: 11px;
+    text-align: center;
+    color: #757575;
+    padding: 2px;
+    background-color: #f5f5f5;
+    border-radius: 3px;
+}
+
+/* Week event styles */
+.week-event {
+    font-size: 12px;
+    padding: 3px 6px;
+    margin-bottom: 3px;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: #f0f0f0;
+}
+
+.week-event.approved {
+    background-color: #c8e6c9;
+    color: #2e7d32;
+}
+
+.week-event.pending {
+    background-color: #fff9c4;
+    color: #f57f17;
+}
+
+.week-event.rejected {
+    background-color: #ffcdd2;
+    color: #c62828;
+}
+
+.week-event.completed {
+    background-color: #bbdefb;
+    color: #1565c0;
+}
+
+/* Navigation buttons */
+.calendar-navigation {
+    margin-bottom: 20px;
+}
+
+/* Rating stars */
+.star-rating {
+    direction: rtl;
+    display: inline-block;
+    padding: 0;
+}
+
+.star-rating input {
+    display: none;
+}
+
+.star-rating label {
+    color: #ddd;
+    font-size: 24px;
+    padding: 0;
+    cursor: pointer;
+    -webkit-transition: all .3s ease-in-out;
+    transition: all .3s ease-in-out;
+}
+
+.star-rating label:before {
+    content: "★";
+}
+
+.star-rating input:checked ~ label,
+.star-rating input:hover ~ label {
+    color: #ffc107;
+}
+
+/* Event status pills */
+.nav-pills .nav-link {
+    color: #757575;
+    background-color: #f5f5f5;
+    margin-right: 5px;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 14px;
+}
+
+.nav-pills .nav-link.active {
+    background-color: var(--primary-color);
+    color: white;
+    font-weight: normal;
+}
+
+/* Project Details */
+.project-details {
+    background-color: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.project-details h2 {
+    color: var(--dark-color);
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.project-meta {
+    margin-bottom: 1.5rem;
+}
+
+.project-meta span {
+    margin-right: 1rem;
+}
+
+.project-description {
+    margin-bottom: 1.5rem;
+}
+
+.project-requirements {
+    background-color: var(--light-color);
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.project-actions {
+    margin-top: 2rem;
+}
+
+/* Calendar styles enhancements */
+.calendar-event {
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-bottom: 5px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    background-color: rgba(var(--bs-primary-rgb), 0.15);
+    color: var(--dark-color);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    border-left: 3px solid var(--bs-primary);
+}
+
+.calendar-event:hover {
+    background-color: rgba(var(--bs-primary-rgb), 0.25);
+    transform: translateY(-2px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+}
+
+.calendar-event .event-title {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+    color: var(--bs-primary);
+}
+
+.calendar-event .event-details {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.75rem;
+    color: var(--bs-secondary);
+    line-height: 1.3;
+    margin-top: 2px;
+}
+
+.calendar-event .event-details small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    font-size: 0.72rem;
+    line-height: 1.1;
+}
+
+.calendar-event .event-details i {
+    width: 14px;
+    text-align: center;
+    margin-right: 4px;
+    color: var(--bs-primary);
+}
+
+.calendar-event.approved {
+    background-color: rgba(var(--bs-success-rgb), 0.2);
+    border-left: 3px solid var(--bs-success);
+}
+
+.calendar-event.pending {
+    background-color: rgba(var(--bs-secondary-rgb), 0.2);
+    border-left: 3px solid var(--bs-secondary);
+}
+
+.calendar-event.rejected {
+    background-color: rgba(var(--bs-danger-rgb), 0.2);
+    border-left: 3px solid var(--bs-danger);
+}
+
+.calendar-day.has-approved-events {
+    background-color: rgba(var(--bs-success-rgb), 0.05);
+}
+
+.calendar-day {
+    min-height: 120px;
+    padding: 5px !important;
+    transition: background-color 0.2s ease;
+}
+
+.calendar-day:hover {
+    background-color: rgba(var(--bs-primary-rgb), 0.05);
+}
+
+.calendar-day .day-header {
+    padding: 2px 5px;
+    font-weight: 500;
+    margin-bottom: 5px;
+    border-bottom: 1px solid rgba(0,0,0,0.07);
+}
+
+.calendar-day .day-events {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 2px;
+}
+
+.calendar-day.has-events-1 .day-header,
+.calendar-day.has-events-2 .day-header,
+.calendar-day.has-events-3 .day-header {
+    font-weight: bold;
+    color: var(--bs-primary);
+}
+
+.calendar-day.has-events-1.has-approved-events .day-header,
+.calendar-day.has-events-2.has-approved-events .day-header,
+.calendar-day.has-events-3.has-approved-events .day-header {
+    font-weight: bold;
+    color: var(--bs-success);
+}
+
+.day-hour-cell.has-approved-events {
+    background-color: rgba(var(--bs-success-rgb), 0.05);
+}
+
+/* Стили для более красивого отображения заголовка календаря */
+#calendar-header {
+    font-weight: 700;
+    text-transform: capitalize;
+    color: var(--bs-primary);
+}
+
+/* Стили для переключателей вида календаря */
+#view-month.active, #view-week.active {
+    font-weight: 600;
+}

@@ -1,0 +1,15 @@
+/**
+ * Инициализация массива событий календаря
+ * Создает пустой массив, если он не существует
+ */
+function initCalendarEvents() {
+    if (!window.calendarEvents) {
+        window.calendarEvents = [];
+    }
+    
+    // Очищаем массив от тестовых событий, если они были добавлены ранее
+    window.calendarEvents = window.calendarEvents.filter(e => 
+        !e.id || !e.id.toString().startsWith('test-'));
+    
+    console.log('Инициализирован массив событий календаря');
+}

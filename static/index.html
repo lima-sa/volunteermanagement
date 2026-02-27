@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Платформа волонтерства</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="/"><i class="fas fa-hands-helping"></i> ВолонтерКоннект</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/">Главная</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="browse-opportunities">Поиск возможностей</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" id="organizations-list">Организации</a>
+                        </li>
+                    </ul>
+                    <ul class="navbar-nav ms-auto" id="nav-auth-section">
+                        <li class="nav-item">
+                            <a class="nav-link" href="/login">Вход</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/register">Регистрация</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <div class="row align-items-center py-5">
+                    <div class="col-md-6">
+                        <h1>Сделайте мир лучше через волонтерство</h1>
+                        <p class="lead">Подключайтесь к значимым возможностям волонтерства и создавайте позитивные изменения в вашем сообществе.</p>
+                        <div class="d-flex gap-3">
+                            <a href="/register" class="btn btn-primary btn-lg">Стать волонтером</a>
+                            <a href="/register" class="btn btn-outline-primary btn-lg">Зарегистрировать организацию</a>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-center">
+                        <div class="hero-image">
+                            <svg width="400" height="300" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="400" cy="300" r="200" fill="#e0f7fa" />
+                                <path d="M320 380 Q400 280 480 380" stroke="#0277bd" stroke-width="4" fill="none" />
+                                <circle cx="320" cy="380" r="40" fill="#29b6f6" />
+                                <circle cx="480" cy="380" r="40" fill="#29b6f6" />
+                                <path d="M350 320 Q400 260 450 320" stroke="#0277bd" stroke-width="4" fill="none" />
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="featured-opportunities py-5 bg-light">
+            <div class="container">
+                <h2 class="text-center mb-4">Рекомендуемые возможности волонтерства</h2>
+                <div class="row" id="featured-projects">
+                    <div class="col-12 text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Загрузка...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="how-it-works py-5">
+            <div class="container">
+                <h2 class="text-center mb-5">Как это работает</h2>
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="step text-center">
+                            <div class="step-icon mb-3">
+                                <i class="fas fa-user-plus fa-3x text-primary"></i>
+                            </div>
+                            <h3>Создайте свой профиль</h3>
+                            <p>Зарегистрируйтесь как волонтер или организация и создайте профиль, чтобы показать свои интересы или миссию.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="step text-center">
+                            <div class="step-icon mb-3">
+                                <i class="fas fa-search fa-3x text-primary"></i>
+                            </div>
+                            <h3>Найдите возможности</h3>
+                            <p>Просматривайте возможности волонтерства по местоположению, интересам и доступности, или размещайте проекты, если вы организация.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="step text-center">
+                            <div class="step-icon mb-3">
+                                <i class="fas fa-handshake fa-3x text-primary"></i>
+                            </div>
+                            <h3>Создавайте изменения</h3>
+                            <p>Подавайте заявки на проекты, получайте одобрение и начинайте вносить позитивный вклад в свое сообщество.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-dark text-white py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="fas fa-hands-helping"></i> ВолонтерКоннект</h5>
+                    <p>Соединяем волонтеров с значимыми возможностями для создания позитивных изменений.</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Быстрые ссылки</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="/" class="text-white">Главная</a></li>
+                        <li><a href="#" class="text-white">Поиск возможностей</a></li>
+                        <li><a href="#" class="text-white">Организации</a></li>
+                        <li><a href="/login" class="text-white">Вход</a></li>
+                        <li><a href="/register" class="text-white">Регистрация</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Связаться с нами</h5>
+                    <p><i class="fas fa-envelope"></i> info@volunteerconnect.org</p>
+                    <p><i class="fas fa-phone"></i> +1 (123) 456-7890</p>
+                </div>
+            </div>
+            <hr>
+            <div class="text-center">
+                <p>&copy; 2023 ВолонтерКоннект. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/common.js"></script>
+    <script src="/static/js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            updateNavigation();
+            
+            // Используем статические демонстрационные данные для избранных проектов
+            // Use static demo data for featured projects
+            const demoProjects = [
+                {
+                    id: 1,
+                    title: "Проект общественного сада",
+                    location: "Москва",
+                    description: "Помогите создать и поддерживать общественные сады в районах с недостаточным озеленением. Ваша помощь необходима для улучшения экологии города.",
+                    category: "Экология",
+                    startDate: "2025-06-01",
+                    endDate: "2025-09-30"
+                },
+                {
+                    id: 2,
+                    title: "Занятия после школы",
+                    location: "Санкт-Петербург",
+                    description: "Оказывайте академическую поддержку детям из неблагополучных семей. Проект направлен на повышение уровня образования и расширение возможностей для детей.",
+                    category: "Образование",
+                    startDate: "2025-05-15",
+                    endDate: "2025-12-20"
+                },
+                {
+                    id: 3,
+                    title: "Программа помощи пожилым",
+                    location: "Казань",
+                    description: "Проводите время с пожилыми людьми, оказывайте им поддержку и помощь. Ваше участие поможет сделать жизнь пожилых людей более комфортной и счастливой.",
+                    category: "Социальная помощь",
+                    startDate: "2025-05-20",
+                    endDate: "2025-08-30"
+                }
+            ];
+            
+            displayFeaturedProjects(demoProjects);
+        });
+
+        function displayFeaturedProjects(projects) {
+            const container = document.getElementById('featured-projects');
+
+            if (!projects || projects.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center">
+                        <p>На данный момент нет рекомендуемых проектов.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            // Display up to 3 featured projects
+            const featuredProjects = projects.slice(0, 3);
+
+            featuredProjects.forEach(project => {
+                // Форматируем даты для отображения
+                // Format dates for display
+                const startDate = new Date(project.startDate).toLocaleDateString('ru-RU');
+                const endDate = new Date(project.endDate).toLocaleDateString('ru-RU');
+
+                html += `
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">${escapeHtml(project.title)}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">${escapeHtml(project.location)}</h6>
+                            <p class="card-text">${escapeHtml(project.description.substring(0, 100))}${project.description.length > 100 ? '...' : ''}</p>
+                            <p><span class="badge bg-info">${escapeHtml(project.category)}</span></p>
+                            <p><i class="far fa-calendar-alt"></i> ${startDate} - ${endDate}</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-primary btn-sm view-project" data-id="${project.id}">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+
+            container.innerHTML = html;
+
+            // Добавляем обработчики событий для кнопок просмотра проекта
+            // Add event listeners to view project buttons
+            document.querySelectorAll('.view-project').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const projectId = e.target.getAttribute('data-id');
+                    // В демо-режиме просто показываем оповещение
+                    // In demo mode, just show an alert
+                    showAlert('Функция просмотра проекта будет доступна после авторизации', 'info');
+                });
+            });
+        }
+    </script>
+</body>
+</html>

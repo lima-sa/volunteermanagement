@@ -1,0 +1,2689 @@
+/**
+ * Функциональность панели управления организации
+ * Управляет профилем организации и управлением мероприятиями
+ * 
+ * Organization dashboard functionality for the volunteering platform
+ * Handles organization profile and event management
+ */
+
+let organizationProfile = null;          // Профиль организации
+let organizationEvents = [];             // Мероприятия организации
+let currentEventId = null;               // ID текущего мероприятия
+let currentEventParticipants = [];       // Участники текущего мероприятия
+let organizationStatus = [];             // Статус организации
+let organizationApplications = [];       // Заявки организации
+let organizationChatRooms = [];          // Комнаты чата организации
+let currentChatRoomId = null;            // ID текущей комнаты чата
+
+/**
+ * Инициализация панели управления организации
+ * 
+ * Initialize the organization dashboard
+ */
+function initOrganizationDashboard() {
+    // Проверка авторизации
+    // Check authorization
+    if (!checkAuthorization('organization')) return;
+
+    // Включаем отладку, если доступна
+    // Enable debugging if available
+    if (typeof window.debugLog === 'function') {
+        debugLog('Инициализация панели организации...');
+    }
+
+    // Добавляем контейнер для отладочной информации
+    if (document.getElementById('chats-tab')) {
+        if (!document.getElementById('debug-container')) {
+            const debugContainer = document.createElement('div');
+            debugContainer.id = 'debug-container';
+            debugContainer.className = 'debug-container';
+            debugContainer.style.display = 'none';
+            document.getElementById('chats-tab').appendChild(debugContainer);
+        }
+    }
+
+    // Load initial data
+    loadOrganizationProfile().then(() => {
+        // Устанавливаем ID организации в meta-теге для использования в других скриптах
+        if (organizationProfile && organizationProfile.id) {
+            const metaTag = document.getElementById('organization-id-meta');
+            if (metaTag) {
+                metaTag.setAttribute('content', organizationProfile.id);
+            }
+        }
+    });
+    loadOrganizationEvents();
+    loadOrganizationStatus();
+    
+    // Явный вызов загрузки откликов волонтеров при инициализации
+    console.log("Вызов loadEventApplications при инициализации");
+    loadEventApplications();
+
+    // Set up event listeners
+    document.getElementById('profile-form').addEventListener('submit', updateOrganizationProfile);
+    document.getElementById('event-form').addEventListener('submit', handleEventSubmission);
+    document.getElementById('refresh-events').addEventListener('click', loadOrganizationEvents);
+    document.getElementById('refresh-status').addEventListener('click', loadOrganizationStatus);
+    document.getElementById('refresh-applications').addEventListener('click', loadEventApplications);
+    document.getElementById('refresh-chats').addEventListener('click', loadOrganizationChatRooms);
+    document.getElementById('new-chat-btn').addEventListener('click', showCreateChatForm);
+    document.getElementById('cancel-create-chat').addEventListener('click', hideCreateChatForm);
+    document.getElementById('create-chat-form').addEventListener('submit', createNewChatRoom);
+    
+    // Добавляем обработчик для кнопки обновления отзывов
+    document.getElementById('refresh-reviews').addEventListener('click', () => {
+        if (typeof loadOrganizationReviews === 'function') {
+            loadOrganizationReviews();
+        }
+    });
+
+    // Добавляем обработчик для отображения отладочной информации (двойной клик на заголовок вкладки чатов)
+    const chatsTabButton = document.getElementById('chats-tab-button');
+    if (chatsTabButton) {
+        chatsTabButton.addEventListener('dblclick', toggleDebugInfo);
+    }
+
+    // Делегирование событий для кнопок принятия/отклонения заявок
+    const applicationsContainer = document.getElementById('applications-container');
+    if (applicationsContainer) {
+        applicationsContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('approve-application') || e.target.closest('.approve-application')) {
+                const button = e.target.classList.contains('approve-application') ? e.target : e.target.closest('.approve-application');
+                const applicationId = button.getAttribute('data-id');
+                updateApplicationStatus(applicationId, 'approved');
+            } else if (e.target.classList.contains('reject-application') || e.target.closest('.reject-application')) {
+                const button = e.target.classList.contains('reject-application') ? e.target : e.target.closest('.reject-application');
+                const applicationId = button.getAttribute('data-id');
+                updateApplicationStatus(applicationId, 'rejected');
+            }
+        });
+    } else {
+        console.error("Контейнер для откликов не найден! Проверьте HTML.");
+    }
+
+    // Set up tab switching
+    setupTabs();
+
+    // Set up new event button
+    document.getElementById('new-event-btn').addEventListener('click', resetEventForm);
+
+    // Initialize location autocomplete
+    if (typeof initLocationAutocomplete === 'function') {
+        initLocationAutocomplete('.location-input');
+    }
+    
+    // Initialize chat module when needed
+    document.getElementById('chats-tab-button').addEventListener('click', () => {
+        if (!window.chatInitialized) {
+            loadChatRooms();
+            window.chatInitialized = true;
+        }
+    });
+    
+    // Initialize chronology module when needed
+    document.getElementById('chronology-tab-button').addEventListener('click', () => {
+        console.log('Нажата вкладка "Хронология"');
+        
+        if (!window.chronologyInitialized) {
+            console.log('Инициализация модуля хронологии...');
+            
+            if (typeof window.initChronology === 'function') {
+                window.initChronology();
+                window.chronologyInitialized = true;
+                console.log('Модуль хронологии успешно инициализирован');
+            } else {
+                console.error('Функция initChronology не найдена! Проверьте порядок загрузки скриптов.');
+                showAlert('Ошибка загрузки модуля хронологии. Пожалуйста, обновите страницу.', 'danger');
+            }
+        } else {
+            console.log('Модуль хронологии уже инициализирован');
+        }
+    });
+}
+
+/**
+ * Переключает отображение отладочной информации
+ */
+function toggleDebugInfo() {
+    const debugContainer = document.getElementById('debug-container');
+    if (debugContainer) {
+        if (debugContainer.style.display === 'none') {
+            debugContainer.style.display = 'block';
+            if (typeof debugLog === 'function') {
+                debugLog('Отладочная информация включена');
+            }
+        } else {
+            debugContainer.style.display = 'none';
+            if (typeof debugLog === 'function') {
+                debugLog('Отладочная информация выключена');
+            }
+        }
+    }
+}
+
+/**
+ * Set up tab switching functionality
+ */
+function setupTabs() {
+    const tabs = document.querySelectorAll('.nav-link[data-bs-toggle="tab"]');
+    tabs.forEach(tab => {
+        tab.addEventListener('shown.bs.tab', (e) => {
+            // Refresh data when tab is shown
+            const targetTab = e.target.getAttribute('aria-controls');
+            console.log(`Переключение на вкладку: ${targetTab}`);
+            
+            if (targetTab === 'profile-tab') {
+                loadOrganizationProfile();
+            } else if (targetTab === 'events-tab') {
+                loadOrganizationEvents();
+            } else if (targetTab === 'applications-tab') {
+                console.log("Явный вызов loadEventApplications из обработчика вкладки");
+                loadEventApplications();
+            } else if (targetTab === 'status-tab') {
+                loadOrganizationStatus();
+            } else if (targetTab === 'chats-tab') {
+                loadOrganizationChatRooms();
+            } else if (targetTab === 'reviews-tab') {
+                // Инициализируем отзывы об организации при переходе на вкладку
+                if (!window.reviewsTabInitialized) {
+                    if (typeof initOrganizationReviews === 'function') {
+                        initOrganizationReviews();
+                        window.reviewsTabInitialized = true;
+                    } else {
+                        console.error('Функция initOrganizationReviews не найдена! Проверьте порядок загрузки скриптов.');
+                        showAlert('Ошибка загрузки модуля отзывов. Пожалуйста, обновите страницу.', 'danger');
+                    }
+                }
+            }
+        });
+    });
+
+    // Добавляем обработчик для кнопки обновления откликов
+    const refreshApplicationsBtn = document.getElementById('refresh-applications');
+    if (refreshApplicationsBtn) {
+        refreshApplicationsBtn.addEventListener('click', loadEventApplications);
+    }
+
+    // Добавляем обработчики для фильтров откликов
+    const applicationFilters = document.querySelectorAll('.applications-filters button');
+    applicationFilters.forEach(filter => {
+        filter.addEventListener('click', (e) => {
+            // Удаляем активный класс со всех кнопок
+            applicationFilters.forEach(btn => btn.classList.remove('active'));
+            // Добавляем активный класс на нажатую кнопку
+            e.target.classList.add('active');
+            // Фильтруем отклики
+            const filterValue = e.target.getAttribute('data-filter');
+            filterApplications(filterValue);
+        });
+    });
+}
+
+/**
+ * Load organization profile from the API
+ * @returns {Promise} Promise that resolves when profile is loaded
+ */
+async function loadOrganizationProfile() {
+    try {
+        console.log('Loading organization profile...');
+        const profileContainer = document.getElementById('profile-container');
+        profileContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        console.log('Making API request to /api/organization/profile');
+        // apiRequest уже возвращает JSON данные
+        try {
+            organizationProfile = await apiRequest('/api/organization/profile');
+            console.log('Successfully loaded organization profile:', organizationProfile);
+        } catch (apiError) {
+            console.error('API error:', apiError);
+            throw apiError;
+        }
+
+        if (!organizationProfile) {
+            console.error('Organization profile is null or undefined');
+            throw new Error('Failed to load organization profile');
+        }
+
+        displayOrganizationProfile();
+        
+        return organizationProfile; // Возвращаем данные профиля для цепочки промисов
+    } catch (error) {
+        console.error('Error loading organization profile:', error);
+        showAlert('Failed to load profile: ' + error.message, 'danger');
+
+        const profileContainer = document.getElementById('profile-container');
+        profileContainer.innerHTML = '<div class="alert alert-danger">Не удалось загрузить профиль: ' + error.message + '</div>';
+        
+        return null; // Возвращаем null в случае ошибки
+    }
+}
+
+/**
+ * Display organization profile in the form
+ */
+function displayOrganizationProfile() {
+    if (!organizationProfile) return;
+
+    // Set form values
+    document.getElementById('name').value = organizationProfile.name || '';
+    document.getElementById('email').value = organizationProfile.email || '';
+    document.getElementById('phone').value = organizationProfile.phone || '';
+    document.getElementById('website').value = organizationProfile.website || '';
+    document.getElementById('location').value = organizationProfile.location || '';
+    document.getElementById('description').value = organizationProfile.description || '';
+
+    // Show profile summary
+    const profileSummary = document.getElementById('profile-summary');
+    // Все организации теперь автоматически верифицированы
+    const verificationStatus = '<span class="badge bg-success">Verified</span>';
+
+    profileSummary.innerHTML = `
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title">${escapeHtml(organizationProfile.name || '')}</h5>
+                ${verificationStatus}
+            </div>
+            <p class="text-muted"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(organizationProfile.location || 'No location specified')}</p>
+            <p><i class="fas fa-envelope"></i> ${escapeHtml(organizationProfile.email || '')}</p>
+            <p><i class="fas fa-phone"></i> ${escapeHtml(organizationProfile.phone || '')}</p>
+            ${organizationProfile.website ? `<p><i class="fas fa-globe"></i> <a href="${escapeHtml(organizationProfile.website)}" target="_blank">${escapeHtml(organizationProfile.website)}</a></p>` : ''}
+
+            <div class="mt-3">
+                <h6>Description</h6>
+                <p>${escapeHtml(organizationProfile.description || 'No description provided')}</p>
+            </div>
+
+            <!-- Сообщение о верификации удалено, так как все организации сразу верифицированы -->
+        </div>
+    </div>
+    `;
+}
+
+/**
+ * Update organization profile
+ * @param {Event} e - Form submission event
+ */
+async function updateOrganizationProfile(e) {
+    e.preventDefault();
+
+    const profileData = {
+        name: document.getElementById('name').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        website: document.getElementById('website').value.trim(),
+        location: document.getElementById('location').value.trim(),
+        description: document.getElementById('description').value.trim()
+    };
+
+    // Validate required fields
+    if (!profileData.name) {
+        showAlert('Название организации обязательно', 'danger');
+        return;
+    }
+
+    try {
+        // apiRequest уже возвращает JSON данные или выбрасывает исключение
+        organizationProfile = await apiRequest('/api/organization/profile', {
+            method: 'PUT',
+            body: JSON.stringify(profileData)
+        });
+
+        displayOrganizationProfile();
+
+        showAlert('Профиль успешно обновлен', 'success');
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        showAlert('Не удалось обновить профиль: ' + error.message, 'danger');
+    }
+}
+
+/**
+ * Load organization status (all requests) from the API
+ */
+async function loadOrganizationStatus() {
+    try {
+        const statusContainer = document.getElementById('status-container');
+        statusContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        // Получаем все мероприятия организации
+        const events = await apiRequest('/api/organization/events');
+        console.log('Loaded organization events for status tab:', events);
+
+        organizationStatus = events; // Используем тот же массив событий
+
+        displayOrganizationStatus();
+    } catch (error) {
+        console.error('Error loading status:', error);
+        showAlert('Не удалось загрузить статус заявок: ' + error.message, 'danger');
+
+        const statusContainer = document.getElementById('status-container');
+        statusContainer.innerHTML = '<div class="alert alert-danger">Не удалось загрузить статус заявок</div>';
+    }
+}
+
+/**
+ * Display organization status (all requests) in the UI
+ */
+function displayOrganizationStatus() {
+    const statusContainer = document.getElementById('status-container');
+
+    if (!organizationStatus || organizationStatus.length === 0) {
+        statusContainer.innerHTML = '<div class="alert alert-info">У вас еще нет ни одной заявки.</div>';
+        return;
+    }
+
+    // Создаем табы для фильтрации по статусу
+    let html = `
+    <div class="mb-4">
+        <ul class="nav nav-pills">
+            <li class="nav-item">
+                <button class="nav-link active status-filter" data-filter="all">Все заявки</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link status-filter" data-filter="pending">Ожидающие</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link status-filter" data-filter="approved">Одобренные</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link status-filter" data-filter="rejected">Отклоненные</button>
+            </li>
+        </ul>
+    </div>
+    <div id="status-items">`;
+
+    organizationStatus.forEach(item => {
+        const itemDate = item.startDate ? new Date(item.startDate).toLocaleDateString() : 'Нет даты';
+        let statusBadge;
+
+        if (item.status === 'pending') {
+            statusBadge = '<span class="badge bg-warning">Ожидает рассмотрения</span>';
+        } else if (item.status === 'approved') {
+            statusBadge = '<span class="badge bg-success">Одобрено</span>';
+        } else if (item.status === 'rejected') {
+            statusBadge = '<span class="badge bg-danger">Отклонено</span>';
+        } else {
+            statusBadge = '<span class="badge bg-secondary">Неизвестный статус</span>';
+        }
+
+        html += `
+        <div class="card mb-3 status-item" data-status="${item.status || 'pending'}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">${escapeHtml(item.title)}</h5>
+                ${statusBadge}
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong>Тип:</strong> Мероприятие</p>
+                        <p><strong>Начало:</strong> ${new Date(item.startDate).toLocaleDateString()} ${new Date(item.startDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                        <p><strong>Окончание:</strong> ${new Date(item.endDate).toLocaleDateString()} ${new Date(item.endDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Место:</strong> ${escapeHtml(item.location || 'Не указано')}</p>
+                        <p><strong>Создано:</strong> ${new Date(item.created).toLocaleDateString()}</p>
+                    </div>
+                </div>
+                ${item.status === 'rejected' && item.response ? `
+                <div class="alert alert-danger">
+                    <strong>Причина отклонения:</strong> ${escapeHtml(item.response)}
+                </div>
+                ` : ''}
+                ${item.status === 'approved' && item.response ? `
+                <div class="alert alert-success">
+                    <strong>Комментарий модератора:</strong> ${escapeHtml(item.response)}
+                </div>
+                ` : ''}
+            </div>
+        </div>
+        `;
+    });
+
+    html += `</div>`;
+    statusContainer.innerHTML = html;
+
+    // Добавляем обработчики для фильтров
+    document.querySelectorAll('.status-filter').forEach(button => {
+        button.addEventListener('click', (e) => {
+            // Удаляем класс active у всех кнопок
+            document.querySelectorAll('.status-filter').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Добавляем класс active текущей кнопке
+            e.target.classList.add('active');
+
+            // Фильтруем элементы
+            const filter = e.target.getAttribute('data-filter');
+            filterStatusItems(filter);
+        });
+    });
+}
+
+/**
+ * Filter status items based on status
+ * @param {string} filter - Filter value ('all', 'pending', 'approved', 'rejected')
+ */
+function filterStatusItems(filter) {
+    const items = document.querySelectorAll('.status-item');
+
+    items.forEach(item => {
+        if (filter === 'all' || item.getAttribute('data-status') === filter) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+/**
+ * Load organization projects from the API
+ */
+async function loadOrganizationProjects() {
+    try {
+        const projectsContainer = document.getElementById('projects-list');
+        projectsContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        // apiRequest уже возвращает JSON данные
+        organizationProjects = await apiRequest('/api/organization/projects');
+        console.log('Loaded organization projects:', organizationProjects);
+
+        if (!organizationProjects) {
+            throw new Error('Failed to load projects');
+        }
+
+        displayOrganizationProjects();
+    } catch (error) {
+        console.error('Error loading projects:', error);
+        showAlert('Failed to load projects: ' + error.message, 'danger');
+
+        const projectsContainer = document.getElementById('projects-list');
+        projectsContainer.innerHTML = '<div class="alert alert-danger">Failed to load projects</div>';
+    }
+}
+
+/**
+ * Display organization projects
+ */
+function displayOrganizationProjects() {
+    const projectsContainer = document.getElementById('projects-list');
+
+    if (!organizationProjects || organizationProjects.length === 0) {
+        projectsContainer.innerHTML = '<div class="alert alert-info">You have not created any projects yet.</div>';
+        return;
+    }
+
+    let html = '';
+    organizationProjects.forEach(project => {
+        const startDate = new Date(project.startDate).toLocaleDateString();
+        const endDate = new Date(project.endDate).toLocaleDateString();
+        const created = new Date(project.created).toLocaleDateString();
+
+        const verificationStatus = project.verified 
+            ? '<span class="badge bg-success">Verified</span>' 
+            : '<span class="badge bg-warning">Pending Verification</span>';
+
+        html += `
+        <div class="card mb-4 project-card" data-id="${project.id}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">${escapeHtml(project.title)}</h5>
+                ${verificationStatus}
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <span class="badge bg-info">${escapeHtml(project.category)}</span>
+                    <span class="badge bg-secondary"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(project.location)}</span>
+                </div>
+                <p>${escapeHtml(project.description)}</p>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong>Start Date:</strong> ${startDate}</p>
+                        <p><strong>End Date:</strong> ${endDate}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Volunteers Required:</strong> ${project.volunteersRequired}</p>
+                        <p><strong>Created:</strong> ${created}</p>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <h6>Requirements:</h6>
+                    <p>${escapeHtml(project.requirements)}</p>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button class="btn btn-primary me-2 edit-project" data-id="${project.id}">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>
+                </div>
+            </div>
+        </div>
+        `;
+    });
+
+    projectsContainer.innerHTML = html;
+
+    // Add event listeners to edit buttons
+    document.querySelectorAll('.edit-project').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const projectId = e.target.closest('button').getAttribute('data-id');
+            editProject(projectId);
+        });
+    });
+}
+
+/**
+ * Reset project form for a new project
+ */
+function resetProjectForm() {
+    document.getElementById('project-id').value = '';
+    document.getElementById('project-title').value = '';
+    document.getElementById('project-description').value = '';
+    document.getElementById('project-location').value = '';
+    document.getElementById('project-category').value = '';
+    document.getElementById('project-start-date').value = '';
+    document.getElementById('project-end-date').value = '';
+    document.getElementById('project-requirements').value = '';
+    document.getElementById('project-volunteers-required').value = '1';
+
+    document.getElementById('project-form-title').textContent = 'Create New Project';
+    document.getElementById('project-submit-btn').textContent = 'Create Project';
+}
+
+/**
+ * Load project data into the form for editing
+ * @param {string} id - Project ID
+ */
+function editProject(id) {
+    const project = organizationProjects.find(p => p.id === parseInt(id));
+    if (!project) return;
+
+    document.getElementById('project-id').value = project.id;
+    document.getElementById('project-title').value = project.title;
+    document.getElementById('project-description').value = project.description;
+    document.getElementById('project-location').value = project.location;
+    document.getElementById('project-category').value = project.category;
+
+    // Format dates for input fields (YYYY-MM-DD)
+    const startDate = new Date(project.startDate);
+    const endDate = new Date(project.endDate);
+
+    document.getElementById('project-start-date').value = startDate.toISOString().split('T')[0];
+    document.getElementById('project-end-date').value = endDate.toISOString().split('T')[0];
+
+    document.getElementById('project-requirements').value = project.requirements;
+    document.getElementById('project-volunteers-required').value = project.volunteersRequired;
+
+    document.getElementById('project-form-title').textContent = 'Edit Project';
+    document.getElementById('project-submit-btn').textContent = 'Update Project';
+
+    // Show the form (ensure it's visible)
+    document.getElementById('project-form-section').style.display = 'block';
+
+    // Scroll to the form
+    document.getElementById('project-form-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/**
+ * Handle project form submission (create or update)
+ * @param {Event} e - Form submission event
+ */
+async function handleProjectSubmission(e) {
+    e.preventDefault();
+
+    const projectId = document.getElementById('project-id').value;
+    const isNewProject = !projectId;
+
+    // Validate form
+    const title = document.getElementById('project-title').value.trim();
+    const description = document.getElementById('project-description').value.trim();
+    const location = document.getElementById('project-location').value.trim();
+    const category = document.getElementById('project-category').value.trim();
+    const startDate = document.getElementById('project-start-date').value;
+    const endDate = document.getElementById('project-end-date').value;
+    const requirements = document.getElementById('project-requirements').value.trim();
+    const volunteersRequired = parseInt(document.getElementById('project-volunteers-required').value);
+
+    if (!title || !description || !location || !category || !startDate || !endDate) {
+        showAlert('Please fill in all required fields', 'danger');
+        return;
+    }
+
+    const projectData = {
+        title,
+        description,
+        location,
+        category,
+        startDate: new Date(startDate).toISOString(),
+        endDate: new Date(endDate).toISOString(),
+        requirements,
+        volunteersRequired: isNaN(volunteersRequired) ? 1 : volunteersRequired
+    };
+
+    try {
+        let url = '/api/organization/projects';
+        let method = 'POST';
+
+        if (!isNewProject) {
+            url = `/api/organization/projects/${projectId}`;
+            method = 'PUT';
+        }
+
+        // apiRequest уже возвращает JSON данные или выбрасывает исключение
+        await apiRequest(url, {
+            method,
+            body: JSON.stringify(projectData)
+        });
+
+        showAlert(`Project ${isNewProject ? 'created' : 'updated'} successfully.`, 'success');
+
+        // Reset the form and reload projects
+        resetProjectForm();
+        await loadOrganizationProjects();
+    } catch (error) {
+        console.error('Error submitting project:', error);
+        showAlert(`Failed to ${isNewProject ? 'create' : 'update'} project: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Load organization applications from the API
+ */
+async function loadOrganizationApplications() {
+    try {
+        const applicationsContainer = document.getElementById('applications-container');
+        applicationsContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        // apiRequest уже возвращает JSON данные
+        organizationApplications = await apiRequest('/api/organization/applications');
+        console.log('Loaded organization applications:', organizationApplications);
+
+        if (!organizationApplications) {
+            throw new Error('Failed to load applications');
+        }
+
+        displayOrganizationApplications();
+    } catch (error) {
+        console.error('Error loading applications:', error);
+        showAlert('Failed to load applications: ' + error.message, 'danger');
+
+        const applicationsContainer = document.getElementById('applications-container');
+        applicationsContainer.innerHTML = '<div class="alert alert-danger">Failed to load applications</div>';
+    }
+}
+
+/**
+ * Load organization events from the API
+ */
+async function loadOrganizationEvents() {
+    try {
+        console.log('Загрузка мероприятий организации');
+        const eventsContainer = document.getElementById('events-list');
+        eventsContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        // apiRequest уже возвращает JSON данные
+        organizationEvents = await apiRequest('/api/organization/events');
+        console.log('Loaded organization events:', organizationEvents);
+
+        if (!organizationEvents) {
+            throw new Error('Failed to load events');
+        }
+        
+        // Проверка наличия хронологии для каждого мероприятия
+        await checkEventsChronology();
+        
+        displayOrganizationEvents();
+    } catch (error) {
+        console.error('Error loading events:', error);
+        showAlert('Failed to load events: ' + error.message, 'danger');
+
+        const eventsContainer = document.getElementById('events-list');
+        eventsContainer.innerHTML = '<div class="alert alert-danger">Failed to load events</div>';
+    }
+}
+
+/**
+ * Display organization applications
+ */
+function displayOrganizationApplications() {
+    console.log("Отображение откликов организации...");
+    const applicationsContainer = document.getElementById('applications-container');
+
+    if (!organizationApplications || organizationApplications.length === 0) {
+        applicationsContainer.innerHTML = '<div class="alert alert-info">Нет полученных заявок.</div>';
+        return;
+    }
+
+    console.log("Количество заявок для отображения:", organizationApplications.length);
+
+    // Group applications by project
+    const applicationsByProject = {};
+
+    organizationApplications.forEach(app => {
+        if (!applicationsByProject[app.projectId]) {
+            applicationsByProject[app.projectId] = [];
+        }
+        applicationsByProject[app.projectId].push(app);
+    });
+
+    let html = '';
+
+    // For each project, display its applications
+    Object.keys(applicationsByProject).forEach(projectId => {
+        const applications = applicationsByProject[projectId];
+        const projectTitle = `Проект ID: ${projectId}`;
+        console.log(`Отображение ${applications.length} заявок для проекта ID: ${projectId}`);
+
+        html += `
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">${projectTitle}</h5>
+            </div>
+            <div class="card-body">
+                <div class="applications-list">
+        `;
+
+        applications.forEach(app => {
+            console.log(`Создание карточки для заявки ID: ${app.id}, волонтер ID: ${app.volunteerId}`);
+            const created = new Date(app.created).toLocaleDateString();
+            let statusBadge = '';
+            switch (app.status) {
+                case 'pending':
+                    statusBadge = '<span class="badge bg-warning">Ожидает</span>';
+                    break;
+                case 'approved':
+                    statusBadge = '<span class="badge bg-success">Одобрено</span>';
+                    break;
+                case 'rejected':
+                    statusBadge = '<span class="badge bg-danger">Отклонено</span>';
+                    break;
+                case 'cancelled':
+                    statusBadge = '<span class="badge bg-secondary">Отменено</span>';
+                    break;
+                case 'completed':
+                    statusBadge = '<span class="badge bg-info">Завершено</span>';
+                    break;
+            }
+
+            html += `
+            <div class="card mb-3 application-item" data-status="${app.status}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6>Волонтер ID: ${app.volunteerId}</h6>
+                            <p class="text-muted">Подал заявку: ${created}</p>
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    ${app.message ? `<p><strong>Сообщение:</strong> ${escapeHtml(app.message)}</p>` : ''}
+                    
+                    <!-- Контейнер для отзывов о волонтере, изначально скрыт -->
+                    <div id="volunteer-reviews-${app.volunteerId}" class="volunteer-reviews-container mt-3" style="display: none;">
+                        <div class="text-center">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Загрузка отзывов...</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end mt-3">
+                        <!-- Кнопка "Подробности" удалена по требованию заказчика -->
+                        
+                        ${app.status === 'pending' ? `
+                        <button class="btn btn-success me-2 approve-application" data-id="${app.id}">
+                            <i class="fas fa-check"></i> Одобрить
+                        </button>
+                        <button class="btn btn-danger reject-application" data-id="${app.id}">
+                            <i class="fas fa-times"></i> Отклонить
+                        </button>
+                        ` : ''}
+                        
+                        ${app.status === 'approved' ? `
+                        <button class="btn btn-primary review-volunteer" data-id="${app.volunteerId}">
+                            <i class="fas fa-star"></i> Оставить отзыв
+                        </button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+
+        html += `
+                </div>
+            </div>
+        </div>
+        `;
+    });
+
+    applicationsContainer.innerHTML = html;
+
+    // Add event listeners to action buttons
+    document.querySelectorAll('.approve-application').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const appId = e.target.closest('button').getAttribute('data-id');
+            await updateApplicationStatus(appId, 'approved');
+        });
+    });
+
+    document.querySelectorAll('.reject-application').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const appId = e.target.closest('button').getAttribute('data-id');
+            await updateApplicationStatus(appId, 'rejected');
+        });
+    });
+
+    document.querySelectorAll('.review-volunteer').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const volunteerId = e.target.closest('button').getAttribute('data-id');
+            showReviewModal(volunteerId);
+        });
+    });
+    
+    // Добавляем обработчики для кнопок "Подробнее"
+    document.querySelectorAll('.load-volunteer-reviews').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const volunteerId = e.target.closest('button').getAttribute('data-volunteer-id');
+            const reviewsContainer = document.getElementById(`volunteer-reviews-${volunteerId}`);
+            
+            if (!reviewsContainer) {
+                console.error(`Container for volunteer reviews not found: volunteer-reviews-${volunteerId}`);
+                return;
+            }
+            
+            // Если контейнер отзывов скрыт, показываем его и загружаем отзывы
+            if (reviewsContainer.style.display === 'none') {
+                reviewsContainer.style.display = 'block';
+                
+                try {
+                    // Загружаем отзывы о волонтере
+                    const reviewsData = await loadVolunteerReviews(volunteerId);
+                    
+                    // Отображаем полученные отзывы
+                    displayVolunteerReviews(volunteerId, reviewsData);
+                    
+                    // Меняем текст кнопки
+                    e.target.closest('button').innerHTML = '<i class="fas fa-chevron-up me-1"></i> Скрыть детали';
+                } catch (error) {
+                    console.error('Error loading volunteer reviews:', error);
+                    reviewsContainer.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            Ошибка при загрузке отзывов: ${error.message || 'Неизвестная ошибка'}
+                        </div>
+                    `;
+                }
+            } else {
+                // Скрываем контейнер отзывов и меняем текст кнопки
+                reviewsContainer.style.display = 'none';
+                e.target.closest('button').innerHTML = '<i class="fas fa-info-circle me-1"></i> Подробности';
+            }
+        });
+    });
+}
+
+/**
+ * Update an application's status
+ * @param {string} id - Application ID
+ * @param {string} status - New status ('approved' or 'rejected')
+ */
+async function updateApplicationStatus(id, status) {
+    try {
+        const action = status === 'approved' ? 'одобрить' : 'отклонить';
+        if (!confirm(`Вы уверены, что хотите ${action} эту заявку?`)) {
+            return;
+        }
+
+        // apiRequest уже возвращает JSON данные или выбрасывает исключение
+        await apiRequest(`/api/organization/applications/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status })
+        });
+
+        showAlert(`Application ${action}d successfully`, 'success');
+
+        // Reload applications
+        await loadOrganizationApplications();
+    } catch (error) {
+        console.error(`Error ${status === 'approved' ? 'approving' : 'rejecting'} application:`, error);
+        showAlert(`Failed to update application: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Show the volunteer review modal
+ * @param {string} volunteerId - Volunteer ID
+ */
+function showReviewModal(volunteerId) {
+    // Set the volunteer ID in the hidden input
+    document.getElementById('review-volunteer-id').value = volunteerId;
+
+    // Reset form
+    document.getElementById('review-rating').value = '5';
+    document.getElementById('review-comment').value = '';
+
+    // Show the modal
+    const reviewModal = new bootstrap.Modal(document.getElementById('review-modal'));
+    reviewModal.show();
+
+    // Не устанавливаем обработчик submit для формы - 
+    // вместо этого мы теперь используем кнопку submit-review-btn в модуле chronology.js
+}
+
+/**
+ * Submit a review for a volunteer
+ * @param {Event} e - Form submission event
+ */
+async function submitVolunteerReview(e) {
+    // Эта функция больше не используется активно, но оставлена для обратной совместимости
+    if (e) e.preventDefault();
+    
+    console.warn('Функция submitVolunteerReview в organization.js больше не используется. Отзывы теперь обрабатываются через chronology.js');
+    
+    // Попытка найти кнопку отправки отзыва и симулировать нажатие на неё
+    const submitButton = document.getElementById('submit-review-btn');
+    if (submitButton) {
+        console.log('Перенаправление на обработчик кнопки submit-review-btn');
+        submitButton.click(); // Перенаправляем на обработчик кнопки в chronology.js
+        return;
+    }
+    
+    console.error('Не удалось найти кнопку submit-review-btn для отправки отзыва');
+    showAlert('Произошла ошибка при обработке формы', 'danger');
+}
+
+/**
+ * Display organization events
+ */
+function displayOrganizationEvents() {
+    const eventsContainer = document.getElementById('events-list');
+
+    if (!organizationEvents || organizationEvents.length === 0) {
+        eventsContainer.innerHTML = '<div class="alert alert-info">Вы еще не создали ни одной заявки на мероприятие.</div>';
+        return;
+    }
+
+    // Create filters buttons
+    let filtersHtml = `
+    <div class="mb-4">
+        <h5>Фильтры:</h5>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-primary filter-events" data-filter="all">Все</button>
+            <button type="button" class="btn btn-outline-warning filter-events" data-filter="pending">На рассмотрении</button>
+            <button type="button" class="btn btn-outline-success filter-events" data-filter="upcoming">Предстоит</button>
+            <button type="button" class="btn btn-outline-info filter-events" data-filter="past">Проведено</button>
+        </div>
+    </div>
+    `;
+
+    // Group events by status for display
+    const pendingEvents = organizationEvents.filter(event => event.status === 'pending');
+    const rejectedEvents = organizationEvents.filter(event => event.status === 'rejected');
+    const pastEvents = organizationEvents.filter(event => {
+        // Используем startDate для определения прошедших мероприятий, если доступен
+        const dateToCheck = event.startDate ? new Date(event.startDate) : new Date(event.eventDate);
+        return event.status === 'approved' && dateToCheck < new Date();
+    });
+    const upcomingEvents = organizationEvents.filter(event => {
+        // Используем startDate для определения будущих мероприятий, если доступен
+        const dateToCheck = event.startDate ? new Date(event.startDate) : new Date(event.eventDate);
+        return event.status === 'approved' && dateToCheck >= new Date();
+    });
+
+    let html = filtersHtml + '<div id="filtered-events">';
+
+    // Display all events initially
+    organizationEvents.forEach(event => {
+        // Для обратной совместимости: используем start/end если есть, иначе eventDate
+        const startDateTime = event.startDate ? new Date(event.startDate) : new Date(event.eventDate);
+        const endDateTime = event.endDate ? new Date(event.endDate) : new Date(event.eventDate);
+        const created = new Date(event.created).toLocaleDateString();
+
+        // Форматируем дату и время
+        const startDate = startDateTime.toLocaleDateString();
+        const startTime = startDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const endDate = endDateTime.toLocaleDateString();
+        const endTime = endDateTime.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        let eventClass = '';
+
+        // Для определения класса используем startDate, если доступен
+        const dateToCheck = event.startDate ? new Date(event.startDate) : new Date(event.eventDate);
+
+        if (event.status === 'pending') {
+            eventClass = 'event-pending';
+        } else if (event.status === 'rejected') {
+            eventClass = 'event-rejected';
+        } else if (event.status === 'approved' && dateToCheck < new Date()) {
+            eventClass = 'event-past';
+        } else if (event.status === 'approved') {
+            eventClass = 'event-upcoming';
+        }
+
+        html += `
+        <div class="card mb-4 event-card ${eventClass}" data-id="${event.id}" data-status="${event.displayStatus.toLowerCase()}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">${escapeHtml(event.title)}</h5>
+                <span class="badge ${event.status === 'pending' ? 'bg-warning' : event.status === 'rejected' ? 'bg-danger' : 'bg-success'}">
+                    ${escapeHtml(event.displayStatus)}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <span class="badge bg-secondary"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(event.location)}</span>
+                    <span class="badge bg-info"><i class="fas fa-calendar-day"></i> ${startDate} ${startTime} - ${endDate} ${endTime}</span>
+                </div>
+                <p>${escapeHtml(event.description)}</p>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <p><strong>Требуемое количество волонтеров:</strong> ${event.requiredPeople}</p>
+                        <p><strong>Создано:</strong> ${created}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Ожидающие отклики:</strong> ${event.pendingParticipants}</p>
+                        <p><strong>Подтвержденные участники:</strong> ${event.approvedParticipants}/${event.requiredPeople}</p>
+                    </div>
+                </div>
+                ${event.requiredSkills && event.requiredSkills.length > 0 ? `
+                <div class="mb-3">
+                    <h6>Требуемые навыки:</h6>
+                    <p>${escapeHtml(event.requiredSkills.join(', '))}</p>
+                </div>
+                ` : ''}
+                ${event.genderPreference ? `
+                <div class="mb-3">
+                    <h6>Предпочтения по полу:</h6>
+                    <p>${escapeHtml(event.genderPreference)}</p>
+                </div>
+                ` : ''}
+                ${event.requirements ? `
+                <div class="mb-3">
+                    <h6>Требования:</h6>
+                    <p>${escapeHtml(event.requirements)}</p>
+                </div>
+                ` : ''}
+                ${event.response ? `
+                <div class="alert ${event.status === 'rejected' ? 'alert-danger' : 'alert-info'} mt-3">
+                    <h6>Ответ модератора:</h6>
+                    <p>${escapeHtml(event.response)}</p>
+                </div>
+                ` : ''}
+                <div class="d-flex justify-content-end">
+                    ${event.status === 'pending' ? `
+                    <button class="btn btn-primary me-2 edit-event" data-id="${event.id}">
+                        <i class="fas fa-edit"></i> Редактировать
+                    </button>
+                    <button class="btn btn-danger delete-event" data-id="${event.id}">
+                        <i class="fas fa-trash"></i> Удалить
+                    </button>
+                    ` : ''}
+                    ${event.status === 'approved' ? `
+                    <button class="btn btn-info me-2 view-participants" data-id="${event.id}">
+                        <i class="fas fa-users"></i> Участники (${event.approvedParticipants}/${event.requiredPeople})
+                    </button>
+                    <button class="btn ${event.hasChronology ? 'btn-success' : 'btn-outline-success'} view-chronology" data-id="${event.id}" data-title="${escapeHtml(event.title)}">
+                        <i class="fas fa-history"></i> ${event.hasChronology ? 'Просмотр хронологии' : 'Добавить хронологию'}
+                    </button>
+                    ` : ''}
+                </div>
+            </div>
+        </div>
+        `;
+    });
+
+    html += '</div>';
+    eventsContainer.innerHTML = html;
+
+    // Add event listeners to buttons
+    document.querySelectorAll('.edit-event').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const eventId = e.target.closest('button').getAttribute('data-id');
+            editEvent(eventId);
+        });
+    });
+
+    document.querySelectorAll('.delete-event').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const eventId = e.target.closest('button').getAttribute('data-id');
+            deleteEvent(eventId);
+        });
+    });
+
+    document.querySelectorAll('.view-participants').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const eventId = e.target.closest('button').getAttribute('data-id');
+            loadEventParticipants(eventId);
+        });
+    });
+    
+    // Добавляем обработчики для кнопок просмотра хронологии
+    document.querySelectorAll('.view-chronology').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            try {
+                console.log('View chronology button clicked');
+                const btn = e.target.closest('button');
+                const eventId = btn.getAttribute('data-id');
+                const eventTitle = btn.getAttribute('data-title');
+                
+                console.log(`Opening chronology for event ID: ${eventId}, title: ${eventTitle}`);
+                
+                // Находим вкладку хронологии
+                const chronologyTabButton = document.getElementById('chronology-tab-button');
+                
+                if (chronologyTabButton) {
+                    console.log('Found chronology tab button, activating it');
+                    // Если кнопка вкладки найдена, кликаем по ней
+                    chronologyTabButton.click();
+                    
+                    // После небольшой задержки для загрузки вкладки вызываем функцию показа хронологии
+                    setTimeout(async () => {
+                        console.log('Timeout completed, showing chronology form...');
+                        // Проверяем, что функция существует
+                        if (typeof showChronologyForm === 'function') {
+                            await showChronologyForm(eventId, eventTitle);
+                        } else {
+                            console.error('showChronologyForm is not defined!');
+                            showAlert('Ошибка: функция показа хронологии не найдена', 'danger');
+                        }
+                    }, 500);
+            } else {
+                // Если вкладка не найдена, показываем сообщение
+                console.warn('Вкладка хронологии не найдена, открываем форму напрямую');
+                
+                // Проверяем, что функция существует
+                if (typeof showChronologyForm === 'function') {
+                    await showChronologyForm(eventId, eventTitle);
+                } else {
+                    console.error('showChronologyForm is not defined (when tab not found)!');
+                    showAlert('Ошибка: функция показа хронологии не найдена', 'danger');
+                    
+                    // Проверим, загружен ли скрипт хронологии
+                    const chronologyScript = document.querySelector('script[src*="chronology.js"]');
+                    console.log('Chronology script found:', chronologyScript ? 'yes' : 'no');
+                    
+                    // Попробуем подгрузить скрипт, если он не найден
+                    if (!chronologyScript) {
+                        console.log('Attempting to load chronology.js script dynamically');
+                        loadChronologyScript();
+                    }
+                }
+            }
+            } catch (error) {
+                console.error('Error in view-chronology click handler:', error);
+                showAlert('Произошла ошибка при показе хронологии: ' + error.message, 'danger');
+            }
+        });
+    });
+    
+    /**
+     * Dynamically load the chronology.js script
+     */
+    function loadChronologyScript() {
+        return new Promise((resolve, reject) => {
+            try {
+                const script = document.createElement('script');
+                script.src = '/static/js/chronology.js';
+                script.onload = () => {
+                    console.log('Chronology script loaded successfully');
+                    // Вызываем инициализацию модуля хронологии
+                    if (typeof initChronology === 'function') {
+                        console.log('Initializing chronology module');
+                        initChronology();
+                    } else {
+                        console.error('initChronology function not found after loading the script');
+                    }
+                    resolve();
+                };
+                script.onerror = (err) => {
+                    console.error('Failed to load chronology script:', err);
+                    reject(err);
+                };
+                document.head.appendChild(script);
+            } catch (err) {
+                console.error('Error creating script element:', err);
+                reject(err);
+            }
+        });
+    }
+
+    // Add filter functionality
+    document.querySelectorAll('.filter-events').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const filter = e.target.getAttribute('data-filter');
+            filterEvents(filter);
+
+            // Update active button
+            document.querySelectorAll('.filter-events').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            e.target.classList.add('active');
+        });
+    });
+
+    // Set 'all' as default filter
+    document.querySelector('.filter-events[data-filter="all"]').classList.add('active');
+}
+
+/**
+ * Filter events based on status
+ * @param {string} filter - Filter type ('all', 'pending', 'upcoming', 'past')
+ */
+function filterEvents(filter) {
+    const allEvents = document.querySelectorAll('.event-card');
+
+    allEvents.forEach(eventCard => {
+        if (filter === 'all') {
+            eventCard.style.display = 'block';
+        } else if (filter === 'pending' && eventCard.classList.contains('event-pending')) {
+            eventCard.style.display = 'block';
+        } else if (filter === 'upcoming' && eventCard.classList.contains('event-upcoming')) {
+            eventCard.style.display = 'block';
+        } else if (filter === 'past' && eventCard.classList.contains('event-past')) {
+            eventCard.style.display = 'block';
+        } else {
+            eventCard.style.display = 'none';
+        }
+    });
+}
+
+/**
+ * Reset event form for a new event
+ */
+function resetEventForm() {
+    document.getElementById('event-id').value = '';
+    document.getElementById('event-title').value = '';
+    document.getElementById('event-description').value = '';
+    document.getElementById('event-location').value = '';
+    document.getElementById('event-start-date').value = '';
+    document.getElementById('event-end-date').value = '';
+    document.getElementById('event-start-time').value = '09:00'; // Время начала по умолчанию - 9 утра
+    document.getElementById('event-end-time').value = '18:00';   // Время окончания по умолчанию - 6 вечера
+    document.getElementById('event-requirements').value = '';
+    document.getElementById('event-required-people').value = '1';
+    document.getElementById('event-required-skills').value = '';
+    document.getElementById('event-gender-preference').value = '';
+
+    document.getElementById('event-form-title').textContent = 'Создать новую заявку на мероприятие';
+    document.getElementById('event-submit-btn').textContent = 'Создать мероприятие';
+
+    // Show the form
+    document.getElementById('event-form-section').style.display = 'block';
+
+    // Scroll to the form
+    document.getElementById('event-form-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/**
+ * Load event data into the form for editing
+ * @param {string} id - Event ID
+ */
+function editEvent(id) {
+    const event = organizationEvents.find(e => e.id === parseInt(id));
+    if (!event) return;
+
+    document.getElementById('event-id').value = event.id;
+    document.getElementById('event-title').value = event.title;
+    document.getElementById('event-description').value = event.description;
+    document.getElementById('event-location').value = event.location;
+
+    // Format dates for input fields (YYYY-MM-DD)
+    // For backward compatibility, check if we have startDate and endDate or just eventDate
+    if (event.startDate) {
+        const startDate = new Date(event.startDate);
+        document.getElementById('event-start-date').value = startDate.toISOString().split('T')[0];
+        // Установить время начала (в формате HH:MM)
+        const hours = startDate.getHours().toString().padStart(2, '0');
+        const minutes = startDate.getMinutes().toString().padStart(2, '0');
+        document.getElementById('event-start-time').value = `${hours}:${minutes}`;
+    } else if (event.eventDate) {
+        const eventDate = new Date(event.eventDate);
+        document.getElementById('event-start-date').value = eventDate.toISOString().split('T')[0];
+        // Установить время начала по умолчанию (09:00)
+        document.getElementById('event-start-time').value = '09:00';
+    }
+
+    if (event.endDate) {
+        const endDate = new Date(event.endDate);
+        document.getElementById('event-end-date').value = endDate.toISOString().split('T')[0];
+        // Установить время окончания (в формате HH:MM)
+        const hours = endDate.getHours().toString().padStart(2, '0');
+        const minutes = endDate.getMinutes().toString().padStart(2, '0');
+        document.getElementById('event-end-time').value = `${hours}:${minutes}`;
+    } else if (event.eventDate) {
+        // If no end date, use event date as end date
+        const eventDate = new Date(event.eventDate);
+        document.getElementById('event-end-date').value = eventDate.toISOString().split('T')[0];
+        // Установить время окончания по умолчанию (18:00)
+        document.getElementById('event-end-time').value = '18:00';
+    }
+
+    document.getElementById('event-requirements').value = event.requirements || '';
+    document.getElementById('event-required-people').value = event.requiredPeople || 1;
+    document.getElementById('event-required-skills').value = event.requiredSkills ? event.requiredSkills.join(', ') : '';
+    document.getElementById('event-gender-preference').value = event.genderPreference || '';
+
+    document.getElementById('event-form-title').textContent = 'Редактировать заявку на мероприятие';
+    document.getElementById('event-submit-btn').textContent = 'Обновить мероприятие';
+
+    // Show the form
+    document.getElementById('event-form-section').style.display = 'block';
+
+    // Scroll to the form
+    document.getElementById('event-form-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/**
+ * Handle event form submission (create or update)
+ * @param {Event} e - Form submission event
+ */
+async function handleEventSubmission(e) {
+    e.preventDefault();
+
+    const eventId = document.getElementById('event-id').value;
+    const isNewEvent = !eventId;
+
+    // Get form data
+    const title = document.getElementById('event-title').value.trim();
+    const description = document.getElementById('event-description').value.trim();
+    const location = document.getElementById('event-location').value.trim();
+    const startDate = document.getElementById('event-start-date').value;
+    const endDate = document.getElementById('event-end-date').value;
+    const startTime = document.getElementById('event-start-time').value || '09:00';
+    const endTime = document.getElementById('event-end-time').value || '18:00';
+    const requirements = document.getElementById('event-requirements').value.trim();
+    const requiredPeople = parseInt(document.getElementById('event-required-people').value, 10);
+    const requiredSkillsStr = document.getElementById('event-required-skills').value.trim();
+    const genderPreference = document.getElementById('event-gender-preference').value.trim();
+
+    // Validate required fields
+    if (!title || !description || !location || !startDate || !endDate || !startTime || !endTime) {
+        showAlert('Пожалуйста, заполните все обязательные поля', 'danger');
+        return;
+    }
+
+    // Создаем объекты даты и времени для начала мероприятия
+    const [startYear, startMonth, startDay] = startDate.split('-').map(Number);
+    const [startHour, startMinute] = startTime.split(':').map(Number);
+    const startDateObj = new Date(startYear, startMonth - 1, startDay, startHour, startMinute);
+
+    // Создаем объекты даты и времени для окончания мероприятия
+    const [endYear, endMonth, endDay] = endDate.split('-').map(Number);
+    const [endHour, endMinute] = endTime.split(':').map(Number);
+    const endDateObj = new Date(endYear, endMonth - 1, endDay, endHour, endMinute);
+
+    // Validate dates and times
+    if (endDateObj < startDateObj) {
+        showAlert('Дата и время окончания не могут быть раньше даты и времени начала', 'danger');
+        return;
+    }
+
+    // Parse required skills into array
+    const requiredSkills = requiredSkillsStr ? requiredSkillsStr.split(',').map(s => s.trim()).filter(s => s) : [];
+
+    // Create event data object
+    const eventData = {
+        title,
+        description,
+        location,
+        startDate: startDateObj.toISOString(),
+        endDate: endDateObj.toISOString(),
+        // Include eventDate for backward compatibility
+        eventDate: startDateObj.toISOString(),
+        requirements,
+        requiredPeople,
+        requiredSkills,
+        genderPreference
+    };
+
+    try {
+        let url = '/api/organization/events';
+        let method = 'POST';
+
+        if (!isNewEvent) {
+            url = `/api/organization/events/${eventId}`;
+            method = 'PUT';
+        }
+
+        // apiRequest уже возвращает данные JSON, а не объект response
+        await apiRequest(url, {
+            method,
+            body: JSON.stringify(eventData)
+        });
+
+        showAlert(`Заявка на мероприятие ${isNewEvent ? 'создана' : 'обновлена'} успешно. Она будет рассмотрена модератором.`, 'success');
+
+        // Reset the form and reload events
+        resetEventForm();
+        await loadOrganizationEvents();
+    } catch (error) {
+        console.error('Error submitting event:', error);
+        showAlert(`Не удалось ${isNewEvent ? 'создать' : 'обновить'} заявку: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Delete an event request
+ * @param {string} id - Event ID
+ */
+async function deleteEvent(id) {
+    if (!confirm('Вы уверены, что хотите удалить эту заявку на мероприятие?')) {
+        return;
+    }
+
+    try {
+        // apiRequest уже возвращает данные JSON, а не объект response
+        await apiRequest(`/api/organization/events/${id}`, {
+            method: 'DELETE'
+        });
+
+        showAlert('Заявка на мероприятие удалена успешно', 'success');
+
+        // Reload events
+        await loadOrganizationEvents();
+    } catch (error) {
+        console.error('Error deleting event:', error);
+        showAlert(`Не удалось удалить заявку: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Load event participants
+ * @param {string} eventId - Event ID
+ */
+async function loadEventParticipants(eventId) {
+    try {
+        currentEventId = eventId;
+
+        // Show loading in modal
+        const modalBody = document.getElementById('participants-modal-body');
+        modalBody.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>';
+
+        // Show modal
+        const participantsModal = new bootstrap.Modal(document.getElementById('participants-modal'));
+        participantsModal.show();
+
+        // Get event details for modal title
+        const event = organizationEvents.find(e => e.id === parseInt(eventId));
+        if (event) {
+            document.getElementById('participants-modal-title').textContent = `Участники мероприятия: ${event.title}`;
+        }
+
+        // Load participants - apiRequest уже возвращает данные JSON
+        currentEventParticipants = await apiRequest(`/api/organization/events/${eventId}/participants`);
+        displayEventParticipants();
+    } catch (error) {
+        console.error('Error loading participants:', error);
+        document.getElementById('participants-modal-body').innerHTML = 
+            `<div class="alert alert-danger">Не удалось загрузить список участников: ${error.message}</div>`;
+    }
+}
+
+/**
+ * Display event participants in modal
+ */
+function displayEventParticipants() {
+    const modalBody = document.getElementById('participants-modal-body');
+
+    if (!currentEventParticipants || currentEventParticipants.length === 0) {
+        modalBody.innerHTML = '<div class="alert alert-info">Нет откликов на это мероприятие.</div>';
+        return;
+    }
+
+    // Group participants by status
+    const pendingParticipants = currentEventParticipants.filter(p => p.status === 'pending');
+    const approvedParticipants = currentEventParticipants.filter(p => p.status === 'approved');
+    const rejectedParticipants = currentEventParticipants.filter(p => p.status === 'rejected');
+
+    let html = '';
+
+    // Add filter tabs
+    html += `
+    <ul class="nav nav-tabs mb-3" id="participants-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="pending-tab" data-bs-toggle="tab" data-bs-target="#pending-participants" 
+                type="button" role="tab" aria-controls="pending-participants" aria-selected="true">
+                Ожидающие (${pendingParticipants.length})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="approved-tab" data-bs-toggle="tab" data-bs-target="#approved-participants" 
+                type="button" role="tab" aria-controls="approved-participants" aria-selected="false">
+                Подтвержденные (${approvedParticipants.length})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="rejected-tab" data-bs-toggle="tab" data-bs-target="#rejected-participants" 
+                type="button" role="tab" aria-controls="rejected-participants" aria-selected="false">
+                Отклоненные (${rejectedParticipants.length})
+            </button>
+        </li>
+    </ul>
+    `;
+
+    // Tab content
+    html += `<div class="tab-content" id="participants-tabs-content">`;
+
+    // Pending participants tab
+    html += `
+    <div class="tab-pane fade show active" id="pending-participants" role="tabpanel" aria-labelledby="pending-tab">
+    `;
+
+    if (pendingParticipants.length === 0) {
+        html += '<div class="alert alert-info">Нет ожидающих откликов.</div>';
+    } else {
+        pendingParticipants.forEach(participant => {
+            html += createParticipantCard(participant, true);
+        });
+    }
+
+    html += `</div>`;
+
+    // Approved participants tab
+    html += `
+    <div class="tab-pane fade" id="approved-participants" role="tabpanel" aria-labelledby="approved-tab">
+    `;
+
+    if (approvedParticipants.length === 0) {
+        html += '<div class="alert alert-info">Нет подтвержденных участников.</div>';
+    } else {
+        approvedParticipants.forEach(participant => {
+            html += createParticipantCard(participant, false);
+        });
+    }
+
+    html += `</div>`;
+
+    // Rejected participants tab
+    html += `
+    <div class="tab-pane fade" id="rejected-participants" role="tabpanel" aria-labelledby="rejected-tab">
+    `;
+
+    if (rejectedParticipants.length === 0) {
+        html += '<div class="alert alert-info">Нет отклоненных участников.</div>';
+    } else {
+        rejectedParticipants.forEach(participant => {
+            html += createParticipantCard(participant, false);
+        });
+    }
+
+    html += `</div>`;
+
+    html += `</div>`; // End tab content
+
+    modalBody.innerHTML = html;
+
+    // Add event listeners to action buttons
+    document.querySelectorAll('.approve-participant').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const participantId = e.target.closest('button').getAttribute('data-id');
+            updateParticipantStatus(participantId, 'approved');
+        });
+    });
+
+    document.querySelectorAll('.reject-participant').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const participantId = e.target.closest('button').getAttribute('data-id');
+            updateParticipantStatus(participantId, 'rejected');
+        });
+    });
+}
+
+/**
+ * Create a participant card HTML
+ * @param {Object} participant - Participant data
+ * @param {boolean} showActions - Whether to show action buttons
+ * @returns {string} HTML for participant card
+ */
+/**
+ * Загрузка отзывов о волонтере по его ID
+ * @param {number} volunteerId - ID волонтера
+ * @returns {Promise<Object>} - Объект с отзывами о волонтере
+ */
+async function loadVolunteerReviews(volunteerId) {
+    console.log(`Loading reviews for volunteer ID: ${volunteerId}`);
+    try {
+        // Выполняем запрос к API для получения отзывов о волонтере
+        const response = await apiRequest(`/api/organization/volunteers/${volunteerId}/reviews`);
+        console.log(`Loaded ${response.reviewCount || 0} reviews for volunteer ID ${volunteerId}`, response);
+        
+        // Проверяем что ответ имеет правильную структуру
+        if (!response || typeof response !== 'object') {
+            console.warn('Invalid response format:', response);
+            return { reviews: [], avgRating: 0, reviewCount: 0 };
+        }
+        
+        // Если пришел ответ с ошибкой или пустой массив отзывов
+        if (response.error || !response.reviews) {
+            console.warn('Response contains error or no reviews:', response);
+            return { 
+                reviews: [], 
+                avgRating: 0, 
+                reviewCount: 0,
+                error: response.error || 'Нет отзывов для данного волонтера'
+            };
+        }
+        
+        return response;
+    } catch (error) {
+        console.error(`Error loading volunteer reviews for ID ${volunteerId}:`, error);
+        return { 
+            reviews: [], 
+            avgRating: 0, 
+            reviewCount: 0,
+            error: error.message || 'Ошибка при загрузке отзывов'
+        };
+    }
+}
+
+/**
+ * Создает HTML для отображения звездного рейтинга
+ * @param {number} rating - Рейтинг от 1 до 5
+ * @returns {string} HTML для отображения звезд рейтинга
+ */
+function generateStarRatingForVolunteer(rating) {
+    let starsHtml = '';
+    const fullStars = Math.floor(rating);
+    const halfStar = rating % 1 >= 0.5;
+    const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
+    
+    for (let i = 0; i < fullStars; i++) {
+        starsHtml += '<i class="fas fa-star text-warning"></i>';
+    }
+    
+    if (halfStar) {
+        starsHtml += '<i class="fas fa-star-half-alt text-warning"></i>';
+    }
+    
+    for (let i = 0; i < emptyStars; i++) {
+        starsHtml += '<i class="far fa-star text-warning"></i>';
+    }
+    
+    return starsHtml;
+}
+
+function createParticipantCard(participant, showActions) {
+    const created = new Date(participant.created).toLocaleDateString();
+    
+    // Добавим атрибут для загрузки отзывов
+    let html = `
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title">${escapeHtml(participant.volunteerName)}</h5>
+                <!-- Кнопка "Показать отзывы" удалена по требованию заказчика -->
+            </div>
+            <p><strong>Email:</strong> ${escapeHtml(participant.volunteerEmail)}</p>
+            <p><strong>Подал заявку:</strong> ${created}</p>
+            ${participant.skills && participant.skills.length > 0 ? 
+                `<p><strong>Навыки:</strong> ${escapeHtml(participant.skills.join(', '))}</p>` : ''}
+            ${participant.location ? 
+                `<p><strong>Местоположение:</strong> ${escapeHtml(participant.location)}</p>` : ''}
+            ${participant.message ? 
+                `<div class="alert alert-light mt-3">
+                    <h6>Сообщение от волонтера:</h6>
+                    <p>${escapeHtml(participant.message)}</p>
+                </div>` : ''}
+            
+            <!-- Контейнер для отзывов о волонтере, изначально скрыт -->
+            <div class="volunteer-reviews-container mt-3" id="volunteer-reviews-${participant.volunteerId}" style="display: none;">
+                <div class="text-center">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                        <span class="visually-hidden">Загрузка отзывов...</span>
+                    </div>
+                </div>
+            </div>
+            
+            ${showActions ? `
+            <div class="d-flex justify-content-end mt-3">
+                <button class="btn btn-success me-2 approve-participant" data-id="${participant.id}">
+                    <i class="fas fa-check"></i> Подтвердить
+                </button>
+                <button class="btn btn-danger reject-participant" data-id="${participant.id}">
+                    <i class="fas fa-times"></i> Отклонить
+                </button>
+            </div>
+            ` : ''}
+        </div>
+    </div>
+    `;
+
+    return html;
+}
+
+/**
+ * Update a participant's status
+ * @param {string} participantId - Participant ID
+ * @param {string} status - New status ('approved' or 'rejected')
+ */
+async function updateParticipantStatus(participantId, status) {
+    try {
+        if (!currentEventId) {
+            throw new Error('No event selected');
+        }
+
+        const action = status === 'approved' ? 'подтвердить' : 'отклонить';
+        if (!confirm(`Вы уверены, что хотите ${action} этого участника?`)) {
+            return;
+        }
+
+        // Optional message for rejection
+        let message = '';
+        if (status === 'rejected') {
+            message = prompt('Укажите причину отклонения (необязательно):') || '';
+        }
+
+        // apiRequest уже возвращает данные JSON, а не объект response
+        await apiRequest(`/api/organization/events/${currentEventId}/participants/${participantId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, message })
+        });
+
+        showAlert(`Статус участника ${status === 'approved' ? 'подтвержден' : 'отклонен'} успешно`, 'success');
+
+        // Если волонтер был одобрен, добавляем его во все чаты для этого мероприятия
+        if (status === 'approved') {
+            try {
+                await addVolunteerToEventChats(currentEventId, participantId);
+            } catch (chatError) {
+                console.error('Ошибка при добавлении волонтера в чаты:', chatError);
+                if (typeof debugLog === 'function') {
+                    debugLog(`Ошибка при добавлении волонтера в чаты: ${chatError.message}`);
+                }
+            }
+        }
+
+        // Reload participants and events
+        await loadEventParticipants(currentEventId);
+        await loadOrganizationEvents();
+    } catch (error) {
+        console.error('Error updating participant status:', error);
+        showAlert(`Не удалось обновить статус участника: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Загрузка откликов волонтеров на мероприятия
+ */
+async function loadEventApplications() {
+    try {
+        console.log("Начало загрузки откликов волонтеров...");
+        const applicationsContainer = document.getElementById('applications-container');
+        if (!applicationsContainer) {
+            console.error("Контейнер для откликов не найден!");
+            return;
+        }
+
+        applicationsContainer.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div></div>';
+
+        // Получаем все мероприятия организации сначала
+        const events = await apiRequest('/api/organization/events');
+        console.log('Loaded organization events for applications:', events);
+
+        if (!events || events.length === 0) {
+            applicationsContainer.innerHTML = '<div class="alert alert-info">У вас еще нет мероприятий. Создайте мероприятие, чтобы получать отклики волонтеров.</div>';
+            return;
+        }
+
+        // Для каждого мероприятия получаем участников
+        let allApplications = [];
+        let loadingErrors = false;
+
+        for (const event of events) {
+            try {
+                console.log(`Loading participants for event ${event.id}: "${event.title}"`);
+                const participants = await apiRequest(`/api/organization/events/${event.id}/participants`);
+
+                if (participants && participants.length > 0) {
+                    // Добавляем информацию о мероприятии к каждому участнику
+                    participants.forEach(participant => {
+                        participant.eventInfo = {
+                            id: event.id,
+                            title: event.title,
+                            startDate: event.startDate,
+                            endDate: event.endDate,
+                            location: event.location
+                        };
+                    });
+
+                    allApplications = allApplications.concat(participants);
+                    console.log(`Loaded ${participants.length} participants for event "${event.title}"`);
+                } else {
+                    console.log(`No participants found for event "${event.title}"`);
+                }
+            } catch (err) {
+                console.warn(`Error loading participants for event ${event.id}:`, err);
+                loadingErrors = true;
+                // Продолжаем с другими мероприятиями
+            }
+        }
+
+        // Если были ошибки загрузки, показываем предупреждение
+        if (loadingErrors) {
+            showAlert('Возникли ошибки при загрузке некоторых откликов. Пожалуйста, попробуйте обновить страницу.', 'warning');
+        }
+
+        organizationApplications = allApplications;
+        console.log('Total applications loaded:', organizationApplications.length);
+
+        displayEventApplications();
+    } catch (error) {
+        console.error('Error loading applications:', error);
+        showAlert('Не удалось загрузить отклики волонтеров: ' + error.message, 'danger');
+
+        const applicationsContainer = document.getElementById('applications-container');
+        applicationsContainer.innerHTML = '<div class="alert alert-danger">Не удалось загрузить отклики волонтеров</div>';
+    }
+}
+
+/**
+ * Отображение откликов волонтеров
+ */
+function displayEventApplications() {
+    console.log("Отображение откликов волонтеров...");
+    const applicationsContainer = document.getElementById('applications-container');
+
+    if (!organizationApplications || organizationApplications.length === 0) {
+        console.log("Нет откликов волонтеров для отображения");
+        applicationsContainer.innerHTML = '<div class="alert alert-info">Нет откликов волонтеров на ваши мероприятия.</div>';
+        return;
+    }
+    
+    console.log("Количество загруженных откликов:", organizationApplications.length);
+    // Дополнительная отладка - выводим первый отклик
+    if (organizationApplications.length > 0) {
+        console.log("Пример первого отклика:", JSON.stringify(organizationApplications[0], null, 2));
+    }
+    
+    // Выводим отклики для отладки
+    organizationApplications.forEach(app => {
+        console.log(`Отклик ID: ${app.id}, волонтер: ${app.volunteerName || 'Нет имени'} (ID: ${app.volunteerId}), статус: ${app.status}`);
+    });
+
+    // Группируем отклики по мероприятию
+    const applicationsByEvent = {};
+    organizationApplications.forEach(app => {
+        if (!applicationsByEvent[app.eventInfo.id]) {
+            applicationsByEvent[app.eventInfo.id] = {
+                eventInfo: app.eventInfo,
+                applications: []
+            };
+        }
+        applicationsByEvent[app.eventInfo.id].applications.push(app);
+    });
+
+    let html = '';
+
+    // Для каждого мероприятия отображаем его отклики
+    Object.values(applicationsByEvent).forEach(eventData => {
+        const { eventInfo, applications } = eventData;
+        const startDate = new Date(eventInfo.startDate).toLocaleDateString();
+        const endDate = new Date(eventInfo.endDate).toLocaleDateString();
+
+        html += `
+        <div class="card mb-4 event-applications" data-event-id="${eventInfo.id}">
+            <div class="card-header">
+                <h5 class="mb-0">${escapeHtml(eventInfo.title)}</h5>
+                <div class="small text-muted">
+                    ${startDate}${startDate !== endDate ? ` - ${endDate}` : ''} | ${escapeHtml(eventInfo.location || 'Место не указано')}
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="applications-list">
+        `;
+
+        applications.forEach(app => {
+            const created = new Date(app.created).toLocaleDateString();
+            let statusBadge = '';
+            switch (app.status) {
+                case 'pending':
+                    statusBadge = '<span class="badge bg-warning">Ожидает</span>';
+                    break;
+                case 'approved':
+                    statusBadge = '<span class="badge bg-success">Одобрен</span>';
+                    break;
+                case 'rejected':
+                    statusBadge = '<span class="badge bg-danger">Отклонен</span>';
+                    break;
+                case 'cancelled':
+                    statusBadge = '<span class="badge bg-secondary">Отменен</span>';
+                    break;
+                case 'completed':
+                    statusBadge = '<span class="badge bg-info">Завершен</span>';
+                    break;
+            }
+
+            console.log("Добавление карточки для отклика: ", app.id, "Волонтер ID:", app.volunteerId);
+            html += `
+            <div class="card mb-3 application-item" data-status="${app.status}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h6>${app.volunteerName || `Волонтер ID: ${app.volunteerId}`}</h6>
+                            <p class="text-muted">Подал заявку: ${created}</p>
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    ${app.message ? `<p><strong>Сообщение:</strong> ${escapeHtml(app.message)}</p>` : ''}
+                    <div id="volunteer-reviews-${app.volunteerId}" class="volunteer-reviews-container mt-3" style="display: none;">
+                        <div class="text-center">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                <span class="visually-hidden">Загрузка отзывов...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end">                        
+                        ${app.status === 'pending' ? `
+                        <button class="btn btn-success me-2 approve-application" data-id="${app.id}">
+                            <i class="fas fa-check"></i> Одобрить
+                        </button>
+                        <button class="btn btn-danger reject-application" data-id="${app.id}">
+                            <i class="fas fa-times"></i> Отклонить
+                        </button>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+
+        html += `
+                </div>
+            </div>
+        </div>
+        `;
+    });
+
+    applicationsContainer.innerHTML = html;
+
+    // Используем единый делегированный обработчик для всех кнопок в контейнере заявок
+    document.getElementById('applications-container').addEventListener('click', async function(e) {
+        // Обработка кнопки "Одобрить"
+        const approveButton = e.target.closest('.approve-application');
+        if (approveButton) {
+            console.log("Клик по кнопке 'Одобрить'", approveButton);
+            const appId = approveButton.getAttribute('data-id');
+            console.log(`Одобрение заявки с ID: ${appId}`);
+            await updateApplicationStatus(appId, 'approved');
+            return;
+        }
+        
+        // Обработка кнопки "Отклонить"
+        const rejectButton = e.target.closest('.reject-application');
+        if (rejectButton) {
+            console.log("Клик по кнопке 'Отклонить'", rejectButton);
+            const appId = rejectButton.getAttribute('data-id');
+            console.log(`Отклонение заявки с ID: ${appId}`);
+            await updateApplicationStatus(appId, 'rejected');
+            return;
+        }
+        
+        // Обработчик кнопки "Подробности" удален по требованию пользователя
+
+/**
+ * Обновление статуса заявки волонтера
+ * @param {string} applicationId - ID заявки
+ * @param {string} status - Новый статус ('approved' или 'rejected')
+ */
+async function updateApplicationStatus(applicationId, status) {
+    try {
+        console.log(`Updating application ${applicationId} status to ${status}`);
+
+        // Находим заявку по ID для получения ID мероприятия
+        const application = findApplicationById(applicationId);
+        if (!application) {
+            throw new Error('Заявка не найдена');
+        }
+
+        const eventId = application.eventInfo.id;
+
+        // Запрос к API для обновления статуса
+        await apiRequest(`/api/organization/events/${eventId}/participants/${applicationId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status })
+        });
+
+        // Показываем уведомление
+        showAlert(`Заявка ${status === 'approved' ? 'одобрена' : 'отклонена'} успешно!`, 'success');
+
+        // Перезагружаем данные
+        await loadEventApplications();
+    } catch (error) {
+        console.error('Error updating application status:', error);
+        showAlert(`Ошибка при обновлении статуса заявки: ${error.message}`, 'danger');
+    }
+}
+
+/**
+ * Найти заявку по ID
+ * @param {string} applicationId - ID заявки
+ * @returns {Object|null} - Найденная заявка или null
+ */
+function findApplicationById(applicationId) {
+    for (const app of organizationApplications) {
+        if (app.id === parseInt(applicationId)) {
+            return app;
+        }
+    }
+    return null;
+}
+
+/**
+ * Принудительно перезагружает список чатов
+ * Эта функция экспортируется в глобальную область для вызова из chat.js
+ */
+function forceReloadChatRooms() {
+    console.log('Принудительная перезагрузка списка чатов');
+    // Асинхронно выполняем полную перезагрузку списка чатов
+    setTimeout(() => {
+        loadOrganizationChatRooms();
+    }, 500);
+}
+
+/**
+ * Проверяет наличие хронологии для каждого мероприятия
+ * и устанавливает флаг hasChronology
+ */
+async function checkEventsChronology() {
+    if (!organizationEvents || organizationEvents.length === 0) {
+        return;
+    }
+    
+    console.log('Проверка наличия хронологии для мероприятий');
+    
+    // Фильтруем только одобренные мероприятия
+    const approvedEvents = organizationEvents.filter(event => event.status === 'approved');
+    
+    for (const event of approvedEvents) {
+        try {
+            // Проверяем существование хронологии для этого мероприятия
+            const chronology = await apiRequest(`/api/organization/events/${event.id}/chronology`);
+            // Если запрос не вернул ошибку и есть данные, устанавливаем флаг
+            event.hasChronology = !!chronology && chronology.id;
+            console.log(`Мероприятие ${event.id}: ${event.title}, хронология ${event.hasChronology ? 'есть' : 'отсутствует'}`);
+        } catch (error) {
+            // Если хронологии нет, устанавливаем флаг в false
+            event.hasChronology = false;
+            console.log(`Ошибка при проверке хронологии для мероприятия ${event.id}:`, error.message);
+        }
+    }
+}
+
+// Экспортируем в глобальную область
+window.forceReloadChatRooms = forceReloadChatRooms;
+
+/**
+ * Загружает список чат-комнат организации
+ */
+async function loadOrganizationChatRooms() {
+    console.log('Загрузка списка чатов организации...');
+
+    try {
+        const chatRoomsList = document.getElementById('chat-rooms-list');
+        if (!chatRoomsList) {
+            console.error('Элемент chat-rooms-list не найден в DOM!');
+            return;
+        }
+
+        chatRoomsList.innerHTML = `<div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Загрузка...</span>
+            </div>
+        </div>`;
+
+        // Отображаем отладочную информацию
+        if (typeof addDebugElement === 'function') {
+            addDebugElement('chat-rooms-list', 'Загрузка списка чат-комнат...');
+        }
+
+        try {
+            console.log('Запрос к API: /api/organization/chats');
+            // Загружаем чат-комнаты организации
+            organizationChatRooms = await apiRequest('/api/organization/chats');
+            console.log('Получено чатов от API:', organizationChatRooms.length);
+            console.log('Загружены чат-комнаты организации:', organizationChatRooms);
+
+            // Отображаем дополнительную отладочную информацию
+            if (typeof addDebugElement === 'function') {
+                addDebugElement('chat-rooms-list', `Загружено ${organizationChatRooms.length} чат-комнат`);
+            }
+        } catch (chatError) {
+            console.error('Ошибка при загрузке чат-комнат:', chatError);
+            if (typeof addDebugElement === 'function') {
+                addDebugElement('chat-rooms-list', `Ошибка загрузки чат-комнат: ${chatError.message}`);
+            }
+            throw chatError;
+        }
+
+        // Отображаем список чат-комнат
+        displayChatRoomsList();
+
+        try {
+            // Загружаем список событий для формы создания чата
+            const approvedEvents = await apiRequest('/api/organization/events?status=approved');
+
+            if (typeof addDebugElement === 'function') {
+                addDebugElement('chat-event', `Загружено ${approvedEvents.length} одобренных мероприятий`);
+            }
+
+            const chatEventSelect = document.getElementById('chat-event');
+            chatEventSelect.innerHTML = '<option value="" selected disabled>Выберите мероприятие</option>';
+
+            // Фильтруем, чтобы показать только мероприятия без созданных чатов
+            const eventsWithoutChats = approvedEvents.filter(event => {
+                // Проверяем, существует ли уже чат для этого мероприятия
+                return !organizationChatRooms.some(room => room.eventId === event.id);
+            });
+
+            if (typeof addDebugElement === 'function') {
+                addDebugElement('chat-event', `Доступны для создания чатов: ${eventsWithoutChats.length} мероприятий`);
+            }
+
+            if (eventsWithoutChats.length === 0) {
+                const option = document.createElement('option');
+                option.value = "";
+                option.textContent = "Нет доступных мероприятий без чатов";
+                option.disabled = true;
+                chatEventSelect.appendChild(option);
+            } else {
+                eventsWithoutChats.forEach(event => {
+                    const option = document.createElement('option');
+                    option.value = event.id;
+                    option.textContent = event.title;
+                    chatEventSelect.appendChild(option);
+                });
+            }
+
+            // Если нет мероприятий без созданных чатов, деактивируем кнопку создания чата
+            const newChatBtn = document.getElementById('new-chat-btn');
+            if (newChatBtn) {
+                if (eventsWithoutChats.length === 0) {
+                    newChatBtn.disabled = true;
+                    newChatBtn.setAttribute('title', 'Для всех одобренных мероприятий уже созданы чаты');
+                } else {
+                    newChatBtn.disabled = false;
+                    newChatBtn.removeAttribute('title');
+                }
+            }
+        } catch (eventsError) {
+            console.error('Ошибка при загрузке списка мероприятий:', eventsError);
+            if (typeof addDebugElement === 'function') {
+                addDebugElement('chat-event', `Ошибка загрузки списка мероприятий: ${eventsError.message}`);
+            }
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки чат-комнат:', error);
+        showAlert('Не удалось загрузить чат-комнаты: ' + error.message, 'danger');
+
+        const chatRoomsList = document.getElementById('chat-rooms-list');
+        chatRoomsList.innerHTML = `
+            <div class="alert alert-danger m-3">
+                <p><i class="fas fa-exclamation-triangle"></i> Не удалось загрузить список чатов:</p>
+                <p>${error.message}</p>
+                <button class="btn btn-sm btn-danger mt-2" onclick="loadOrganizationChatRooms()">
+                    <i class="fas fa-sync-alt"></i> Повторить попытку
+                </button>
+            </div>
+        `;
+    }
+}
+
+/**
+ * Отображает список чат-комнат организации
+ */
+function displayChatRoomsList() {
+    console.log('Отображение списка чатов');
+    console.log('Текущие чаты:', organizationChatRooms);
+
+    const chatRoomsList = document.getElementById('chat-rooms-list');
+    if (!chatRoomsList) {
+        console.error('Элемент chat-rooms-list не найден!');
+        return;
+    }
+
+    if (!organizationChatRooms || organizationChatRooms.length === 0) {
+        console.log('Чаты не найдены');
+        chatRoomsList.innerHTML = '<div class="alert alert-info m-3">У вас еще нет созданных чатов.</div>';
+        return;
+    }
+
+    let html = '';
+    organizationChatRooms.forEach(room => {
+        const isActive = currentChatRoomId === room.id ? 'active' : '';
+        const unreadCount = room.unreadCount ? `<span class="badge bg-danger rounded-pill">${room.unreadCount}</span>` : '';
+        const eventInfo = room.eventId ? `<small class="text-muted d-block">Мероприятие: ${escapeHtml(room.eventTitle || 'Не указано')}</small>` : '';
+
+        html += `
+        <div class="list-group-item list-group-item-action ${isActive}">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="flex-grow-1 chat-room-item" data-id="${room.id}">
+                    <div class="d-flex justify-content-between">
+                        <strong>${escapeHtml(room.name)}</strong>
+                        ${unreadCount}
+                    </div>
+                    ${eventInfo}
+                    <small class="text-muted d-block">Участников: ${room.participantsCount || 0}</small>
+                </div>
+                <button class="btn btn-danger ms-2 delete-chat-btn" data-room-id="${room.id}">
+                    <i class="fas fa-trash"></i> Удалить
+                </button>
+            </div>
+        </div>`;
+    });
+
+    chatRoomsList.innerHTML = html;
+
+    // Добавляем обработчики для выбора чат-комнаты
+    console.log('Добавление обработчиков событий для списка чатов');
+    const chatItems = document.querySelectorAll('.chat-room-item');
+    console.log('Найдено элементов чата:', chatItems.length);
+
+    chatItems.forEach(item => {
+        item.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            // Получаем ID чата
+            const roomId = parseInt(this.getAttribute('data-id'));
+            console.log('Клик по чату с ID:', roomId);
+
+            if (isNaN(roomId)) {
+                console.error('Неверный ID чата:', this.getAttribute('data-id'));
+                return;
+            }
+
+            // Обновляем текущий ID чата
+            currentChatRoomId = roomId;
+
+            // Выделяем активный чат
+            document.querySelectorAll('.list-group-item').forEach(el => {
+                el.classList.remove('active');
+            });
+            this.closest('.list-group-item').classList.add('active');
+
+            // Вызываем функцию инициализации чата через глобальную функцию
+            console.log('Вызов глобальной функции initChat с ID:', roomId);
+
+            if (typeof window.initChat === 'function') {
+                window.initChat(roomId);
+            } else {
+                console.error('Функция initChat не найдена в глобальном объекте!');
+                showAlert('Ошибка: функция чата не найдена', 'danger');
+            }
+        };
+    });
+
+    // Добавляем обработчики для кнопок удаления чата
+    console.log('Добавление обработчиков для кнопок удаления');
+    const deleteButtons = document.querySelectorAll('.delete-chat-btn');
+    console.log('Найдено кнопок удаления:', deleteButtons.length);
+
+    deleteButtons.forEach(btn => {
+        btn.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const roomId = parseInt(this.getAttribute('data-room-id'));
+            console.log('Удаление чата с ID:', roomId);
+
+            if (isNaN(roomId)) {
+                console.error('Неверный ID чата для удаления:', this.getAttribute('data-room-id'));
+                return;
+            }
+
+            if (typeof window.deleteChat === 'function') {
+                window.deleteChat(roomId);
+            } else {
+                console.error('Функция deleteChat не найдена в глобальном объекте!');
+                showAlert('Ошибка: функция удаления чата не найдена', 'danger');
+            }
+        };
+    });
+}
+
+/**
+ * Выбирает чат-комнату и загружает её содержимое
+ * @param {number} roomId - ID чат-комнаты
+ */
+// Эта функция удалена, так как вместо неё используется напрямую initChat из chat.js
+
+/**
+ * Показывает форму создания нового чата
+ */
+function showCreateChatForm() {
+    document.getElementById('create-chat-form-section').style.display = 'block';
+    document.getElementById('chat-name').focus();
+}
+
+/**
+ * Скрывает форму создания нового чата
+ */
+function hideCreateChatForm() {
+    document.getElementById('create-chat-form-section').style.display = 'none';
+    document.getElementById('create-chat-form').reset();
+}
+
+/**
+ * Создает новую чат-комнату
+ * @param {Event} e - Событие отправки формы
+ */
+async function createNewChatRoom(e) {
+    e.preventDefault();
+
+    const chatName = document.getElementById('chat-name').value.trim();
+    const eventId = document.getElementById('chat-event').value;
+
+    if (!chatName) {
+        showAlert('Введите название чата', 'danger');
+        return;
+    }
+
+    if (!eventId) {
+        showAlert('Выберите мероприятие', 'danger');
+        return;
+    }
+
+    // Отображаем состояние загрузки
+    const submitButton = document.querySelector('#create-chat-form button[type="submit"]');
+    const originalButtonText = submitButton.innerHTML;
+    submitButton.disabled = true;
+    submitButton.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Создание...`;
+
+    try {
+        if (typeof addDebugElement === 'function') {
+            addDebugElement('create-chat-form', `Отправка запроса на создание чата для мероприятия ${eventId}`);
+        }
+
+        // Отправляем запрос на создание чата
+        const newChatRoom = await apiRequest('/api/organization/chats', {
+            method: 'POST',
+            body: JSON.stringify({
+                name: chatName,
+                eventId: parseInt(eventId)
+            })
+        });
+
+        if (typeof addDebugElement === 'function') {
+            addDebugElement('create-chat-form', `Чат успешно создан, ID: ${newChatRoom.id}`);
+        }
+
+        // Добавляем новую комнату в список и выбираем её
+        organizationChatRooms.push(newChatRoom);
+
+        // Скрываем форму создания
+        hideCreateChatForm();
+
+        // Обновляем список чатов
+        displayChatRoomsList();
+
+        // Инициализируем новую комнату
+        initChat(newChatRoom.id);
+
+        showAlert(`Чат "${chatName}" успешно создан. В чат автоматически добавлены все одобренные волонтеры мероприятия.`, 'success');
+    } catch (error) {
+        console.error('Ошибка создания чата:', error);
+        showAlert('Не удалось создать чат: ' + error.message, 'danger');
+
+        if (typeof addDebugElement === 'function') {
+            addDebugElement('create-chat-form', `Ошибка создания чата: ${error.message}`);
+        }
+    } finally {
+        // Восстанавливаем состояние кнопки
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalButtonText;
+    }
+}
+
+/**
+ * Добавляет волонтера во все чаты, связанные с указанным мероприятием
+ * @param {number} eventId - ID мероприятия
+ * @param {number} volunteerId - ID участника мероприятия
+ */
+async function addVolunteerToEventChats(eventId, volunteerId) {
+    if (typeof debugLog === 'function') {
+        debugLog(`Добавление волонтера ID:${volunteerId} в чаты мероприятия ID:${eventId}`);
+    }
+
+    try {
+        // 1. Получаем список всех чатов организации
+        const allChats = await apiRequest('/api/organization/chats');
+
+        if (!allChats || !allChats.length) {
+            if (typeof debugLog === 'function') {
+                debugLog('Нет доступных чатов для добавления волонтера');
+            }
+            return;
+        }
+
+        // 2. Фильтруем только чаты для указанного мероприятия
+        const eventChats = allChats.filter(chat => chat.eventId === parseInt(eventId));
+
+        if (!eventChats.length) {
+            if (typeof debugLog === 'function') {
+                debugLog(`Для мероприятия ID:${eventId} нет созданных чатов`);
+            }
+            return;
+        }
+
+        // 3. Последовательно добавляем волонтера в каждый чат
+        for (const chat of eventChats) {
+            if (typeof debugLog === 'function') {
+                debugLog(`Добавление волонтера в чат "${chat.name}" (ID:${chat.id})`);
+            }
+
+            await apiRequest(`/api/organization/chats/${chat.id}/participants`, {
+                method: 'POST',
+                body: JSON.stringify({
+                    volunteerId: parseInt(volunteerId)
+                })
+            });
+
+            if (typeof debugLog === 'function') {
+                debugLog(`Волонтер успешно добавлен в чат "${chat.name}"`);
+            }
+        }
+
+    } catch (error) {
+        console.error('Ошибка при добавлении волонтера в чаты:', error);
+        if (typeof debugLog === 'function') {
+            debugLog(`Ошибка при добавлении волонтера в чаты: ${error.message}`);
+        }
+        throw error; // Пробрасываем ошибку дальше
+    }
+}
+
+// Примечание: функция deleteChatRoom уже не используется, теперь используется глобальная функция deleteChat
+// Сохраняем для обратной совместимости
+/**
+ * Удаляет чат-комнату (устаревшая версия, используйте deleteChat)
+ * @param {number} roomId - ID чат-комнаты для удаления
+ * @deprecated Используйте глобальную функцию deleteChat
+ */
+async function deleteChatRoom(roomId) {
+    if (!confirm('Вы уверены, что хотите удалить этот чат? Это действие нельзя отменить.')) {
+        return;
+    }
+
+    try {
+        // Отправляем запрос на удаление чата
+        await apiRequest(`/api/organization/chats/${roomId}`, {
+            method: 'DELETE'
+        });
+
+        // Обновляем список чатов
+        await loadOrganizationChatRooms();
+
+        // Закрываем и очищаем чат
+        document.querySelector('.chat-container').style.display = 'none';
+        document.getElementById('chat-header').innerHTML = '';
+        document.getElementById('chat-messages').innerHTML = '';
+        document.getElementById('chat-participants').innerHTML = '';
+
+        // Показываем уведомление
+        showAlert('Чат успешно удален', 'success');
+
+    } catch (error) {
+        console.error('Ошибка при удалении чата:', error);
+        showAlert(`Не удалось удалить чат: ${error.message}`, 'danger');
+
+        if (typeof debugLog === 'function') {
+            debugLog(`Ошибка при удалении чата (ID: ${roomId}): ${error.message}`);
+        }
+    }
+}
+
+/**
+ * Отображение отзывов о волонтере
+ * @param {number} volunteerId - ID волонтера
+ * @param {Object} reviewsData - Данные отзывов о волонтере
+ */
+function displayVolunteerReviews(volunteerId, reviewsData) {
+    console.log(`Displaying reviews for volunteer ID ${volunteerId}`, reviewsData);
+    
+    const reviewsContainer = document.getElementById(`volunteer-reviews-${volunteerId}`);
+    if (!reviewsContainer) {
+        console.error(`Reviews container for volunteer ID ${volunteerId} not found`);
+        return;
+    }
+    
+    // Если есть ошибка в ответе
+    if (reviewsData.error) {
+        reviewsContainer.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                ${escapeHtml(reviewsData.error)}
+            </div>
+        `;
+        return;
+    }
+    
+    // Если отзывов нет
+    if (!reviewsData.reviews || reviewsData.reviews.length === 0) {
+        reviewsContainer.innerHTML = `
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                У этого волонтера пока нет отзывов от организаций.
+            </div>
+        `;
+        return;
+    }
+    
+    // Отображаем статистику и отзывы
+    let html = `
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="me-3">
+                        <h5 class="mb-0">Рейтинг: ${reviewsData.avgRating.toFixed(1)}</h5>
+                        <div class="star-rating">
+                            ${generateStarRatingForVolunteer(reviewsData.avgRating)}
+                        </div>
+                    </div>
+                    <div class="ms-auto">
+                        <span class="badge bg-primary">${reviewsData.reviewCount} отзывов</span>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="volunteer-reviews-list">
+    `;
+    
+    // Добавляем каждый отзыв
+    reviewsData.reviews.forEach(review => {
+        const reviewDate = new Date(review.created).toLocaleDateString();
+        
+        html += `
+            <div class="volunteer-review mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">${escapeHtml(review.organizationName || 'Организация')}</h6>
+                    <div class="star-rating small">
+                        ${generateStarRatingForVolunteer(review.rating)}
+                    </div>
+                </div>
+                <p class="text-muted small">${reviewDate}</p>
+                <p>${escapeHtml(review.comment || '')}</p>
+                ${review.eventTitle ? `
+                <span class="badge bg-info">
+                    <i class="fas fa-calendar-alt me-1"></i> ${escapeHtml(review.eventTitle)}
+                </span>
+                ` : ''}
+                <hr>
+            </div>
+        `;
+    });
+    
+    html += `
+                </div>
+            </div>
+        </div>
+    `;
+    
+    reviewsContainer.innerHTML = html;
+}
+
+/**
+ * Обновляем функцию setupEventParticipantsHandlers для добавления обработчиков отзывов
+ */
+function setupEventParticipantsHandlers() {
+    // Add event listeners to action buttons
+    document.querySelectorAll('.approve-participant').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const participantId = e.target.closest('button').getAttribute('data-id');
+            updateParticipantStatus(participantId, 'approved');
+        });
+    });
+
+    document.querySelectorAll('.reject-participant').forEach(button => {
+        button.addEventListener('click', (e) => {
+            const participantId = e.target.closest('button').getAttribute('data-id');
+            updateParticipantStatus(participantId, 'rejected');
+        });
+    });
+    
+    // Добавляем обработчики для кнопок "Показать отзывы"
+    document.querySelectorAll('.load-volunteer-reviews').forEach(button => {
+        button.addEventListener('click', async (e) => {
+            const volunteerId = e.target.closest('button').getAttribute('data-volunteer-id');
+            const reviewsContainer = document.getElementById(`volunteer-reviews-${volunteerId}`);
+            
+            if (!reviewsContainer) {
+                console.error(`Container for volunteer reviews not found: volunteer-reviews-${volunteerId}`);
+                return;
+            }
+            
+            // Если контейнер отзывов скрыт, показываем его и загружаем отзывы
+            if (reviewsContainer.style.display === 'none') {
+                reviewsContainer.style.display = 'block';
+                
+                try {
+                    // Загружаем отзывы о волонтере
+                    const reviewsData = await loadVolunteerReviews(volunteerId);
+                    
+                    // Отображаем полученные отзывы
+                    displayVolunteerReviews(volunteerId, reviewsData);
+                    
+                    // Меняем текст кнопки
+                    e.target.closest('button').innerHTML = '<i class="fas fa-chevron-up me-1"></i> Скрыть отзывы';
+                } catch (error) {
+                    console.error('Error loading volunteer reviews:', error);
+                    reviewsContainer.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            Ошибка при загрузке отзывов: ${error.message || 'Неизвестная ошибка'}
+                        </div>
+                    `;
+                }
+            } else {
+                // Скрываем контейнер отзывов и меняем текст кнопки
+                reviewsContainer.style.display = 'none';
+                e.target.closest('button').innerHTML = '<i class="fas fa-star me-1"></i> Показать отзывы';
+            }
+        });
+    });
+}
+
+// Initialize organization dashboard if the page is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('organization-dashboard')) {
+        initOrganizationDashboard();
+    }
+});

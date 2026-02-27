@@ -1,0 +1,22 @@
+[server]
+host = "localhost"            
+port = 8080                   
+read_timeout = 10
+write_timeout = 10
+static_dir = "./static"
+
+[db]
+host = "localhost"
+port = 5432
+user = "postgres"
+password = "postgres"
+dbname = "volunteer_db"      
+sslmode = "disable"           
+
+[jwt]
+secret = "your-strong-local-secret-key" 
+expiration = 24                          
+
+[admin]
+username = "admin"
+password = "admin1234"
